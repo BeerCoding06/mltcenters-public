@@ -3,6 +3,7 @@
  * Accepts raw audio body (preferred) or JSON { audioBase64, mimeType, language }.
  */
 import { toFile } from 'openai';
+import { classifyAiError, AI_ERROR_TEXT } from './ai-errors.js';
 
 function extFromMime(mimeType = '') {
   if (mimeType.includes('mp4')) return 'mp4';
@@ -84,11 +85,13 @@ export function createTranscribeHandler(openai, options = {}) {
       const text = await transcribeBuffer(openai, buffer, mimeType, language, whisperModel);
       return res.json({ text, model: whisperModel });
     } catch (err) {
-      console.error('[transcribe]', err);
-      const status = err?.status || 500;
-      return res.status(status).json({
-        error: err?.message || 'Transcription failed',
-      });
+      // Our own input checks (too short / too large) keep their 400/413 message.
+      if ((err?.status === 400 || err?.status === 413) && !err?.headers) {
+        return res.status(err.status).json({ error: err.message });
+      }
+      const { status, code } = classifyAiError(err);
+      console.error(`[transcribe] ${code}:`, err?.status || '', err?.message || err);
+      return res.status(status).json({ error: AI_ERROR_TEXT[code], code });
     }
   };
 }

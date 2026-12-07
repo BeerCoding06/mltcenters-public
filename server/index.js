@@ -22,6 +22,7 @@ import {
   createMillionaireProxy,
   millionaireUnavailableHandler,
 } from './millionaire-proxy.js';
+import { classifyAiError, AI_ERROR_TEXT } from './ai-errors.js';
 import { createTranscribeHandler } from './transcribe.js';
 import { isPhpMailerReady, sendViaPhpMailer } from './php-mailer.js';
 import {
@@ -113,12 +114,21 @@ const AI_BASE_URL = process.env.OPENAI_BASE_URL || process.env.AI_GATEWAY_BASE_U
 const AI_MODEL =
   process.env.OPENAI_MODEL || process.env.AI_MODEL || process.env.AI_GATEWAY_MODEL || 'gpt-4o-mini';
 
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 20_000;
+
 const openai = AI_API_KEY
   ? new OpenAI({
       apiKey: AI_API_KEY,
       ...(AI_BASE_URL ? { baseURL: AI_BASE_URL } : {}),
+      // Fail fast: the browser gives up at ~35s, so never let one call hang longer.
+      timeout: AI_TIMEOUT_MS,
+      maxRetries: 1,
     })
   : null;
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, ai: Boolean(openai) });
+});
 
 // Whisper audio: prefer raw binary body (mobile-friendly). JSON base64 still accepted as fallback.
 app.post(
@@ -369,8 +379,9 @@ app.post('/api/assess', async (req, res) => {
     logAssessDebug('final response', parsed.reply);
     return res.json(parsed);
   } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || 'OpenAI request failed' });
+    const { status, code } = classifyAiError(err);
+    console.error(`[assess] ${code}:`, err?.status || '', err?.message || err);
+    return res.status(status).json({ error: AI_ERROR_TEXT[code], code });
   }
 });
 

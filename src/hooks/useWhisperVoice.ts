@@ -9,6 +9,8 @@ type Options = {
   onUtterance: (text: string) => void;
   onPreview?: (text: string) => void;
   onNoSpeech?: () => void;
+  /** Transcription service failed (not a mic problem). */
+  onServiceError?: (code: string | undefined) => void;
   silenceThreshold?: number;
   silenceMs?: number;
   maxUtteranceMs?: number;
@@ -35,6 +37,7 @@ export function useWhisperVoice({
   onUtterance,
   onPreview,
   onNoSpeech,
+  onServiceError,
   silenceThreshold = 0.018,
   silenceMs = 1200,
   maxUtteranceMs = 15_000,
@@ -47,6 +50,7 @@ export function useWhisperVoice({
   const onUtteranceRef = useRef(onUtterance);
   const onPreviewRef = useRef(onPreview);
   const onNoSpeechRef = useRef(onNoSpeech);
+  const onServiceErrorRef = useRef(onServiceError);
   const phaseRef = useRef<VoicePhase>('idle');
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -67,7 +71,8 @@ export function useWhisperVoice({
     onUtteranceRef.current = onUtterance;
     onPreviewRef.current = onPreview;
     onNoSpeechRef.current = onNoSpeech;
-  }, [onUtterance, onPreview, onNoSpeech]);
+    onServiceErrorRef.current = onServiceError;
+  }, [onUtterance, onPreview, onNoSpeech, onServiceError]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -132,10 +137,12 @@ export function useWhisperVoice({
         signal: controller.signal,
       });
       const data = (await res.json().catch(() => null)) as
-        | { text?: string; error?: string }
+        | { text?: string; error?: string; code?: string }
         | null;
       if (!res.ok) {
-        throw new Error(data?.error || 'Transcription failed');
+        const err = new Error(data?.error || 'Transcription failed') as Error & { code?: string };
+        err.code = data?.code || `http_${res.status}`;
+        throw err;
       }
       return dedupeSpeechTranscript(data?.text || '');
     } finally {
@@ -162,10 +169,12 @@ export function useWhisperVoice({
       } catch (e) {
         if (!mountedRef.current) return;
         if ((e as Error).name === 'AbortError') return;
-        const msg = e instanceof Error ? e.message : 'Transcription failed';
-        setError(msg);
-        track(ANALYTICS_EVENTS.SPEECH_FAILED, { error: 'whisper_failed' });
-        onNoSpeechRef.current?.();
+        // Service failure, not a mic problem: leave `error` (mic state) alone.
+        const code = (e as Error & { code?: string }).code;
+        track(ANALYTICS_EVENTS.SPEECH_FAILED, { error: 'whisper_failed', code });
+        onPreviewRef.current?.('');
+        if (onServiceErrorRef.current) onServiceErrorRef.current(code);
+        else onNoSpeechRef.current?.();
       } finally {
         if (phaseRef.current === 'transcribing') setPhaseSafe('idle');
       }

@@ -15,6 +15,10 @@ import type { AvatarState, AssessmentResult } from '@/types/assessment';
 
 const ASSESSMENT_STORAGE_KEY = 'mlt-assessment-result';
 const XP_STORAGE_KEY = 'mlt-assessment-xp';
+/** Stop auto-listening after this many failures in a row (avoids a record → fail → record loop). */
+const MAX_CONSECUTIVE_FAILURES = 2;
+/** Failures that will not fix themselves by retrying right away. */
+const HARD_FAILURE_CODES = new Set(['ai_auth', 'http_503']);
 
 export default function EnglishAssessmentPage() {
   const { lang, t } = useI18n();
@@ -22,6 +26,9 @@ export default function EnglishAssessmentPage() {
   const [conversationStarted, setConversationStarted] = useState(false);
   const [voiceMode, setVoiceMode] = useState(true);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [serviceDown, setServiceDown] = useState(false);
+  const failuresRef = useRef(0);
+  const serviceDownRef = useRef(false);
   const voiceModeRef = useRef(voiceMode);
   const busyRef = useRef(false);
   const conversationStartedRef = useRef(false);
@@ -93,15 +100,37 @@ export default function EnglishAssessmentPage() {
   const scheduleListen = useCallback(
     (delayMs: number) => {
       clearListenTimer();
+      if (serviceDownRef.current) return;
       listenTimerRef.current = window.setTimeout(() => {
         listenTimerRef.current = null;
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || serviceDownRef.current) return;
         if (!voiceModeRef.current || !conversationStartedRef.current || busyRef.current) return;
         void startListeningRef.current?.();
       }, delayMs);
     },
     [clearListenTimer]
   );
+
+  /** Returns true when the service is now treated as down. */
+  const recordFailure = useCallback((code: string | undefined) => {
+    failuresRef.current += 1;
+    const down =
+      failuresRef.current >= MAX_CONSECUTIVE_FAILURES || (code != null && HARD_FAILURE_CODES.has(code));
+    if (down) {
+      serviceDownRef.current = true;
+      setServiceDown(true);
+      clearListenTimer();
+    }
+    return down;
+  }, [clearListenTimer]);
+
+  const recordSuccess = useCallback(() => {
+    failuresRef.current = 0;
+    if (serviceDownRef.current) {
+      serviceDownRef.current = false;
+      setServiceDown(false);
+    }
+  }, []);
 
   const speakReply = useCallback(
     (text: string, messageId?: string, thenListen = false) => {
@@ -136,14 +165,21 @@ export default function EnglishAssessmentPage() {
         return;
       }
 
+      const failed = Boolean(out && 'failed' in out && out.failed);
+      const down = failed
+        ? recordFailure(out && 'errorCode' in out ? out.errorCode : undefined)
+        : out?.reply
+          ? (recordSuccess(), false)
+          : false;
+
       if (out?.reply) {
-        speakReply(out.reply, out.messageId, voiceModeRef.current);
+        speakReply(out.reply, out.messageId, voiceModeRef.current && !down);
       } else {
         busyRef.current = false;
         if (voiceModeRef.current) scheduleListen(400);
       }
     },
-    [input, sendToAPI, speakReply, stop, unlockAudio, clearListenTimer, scheduleListen]
+    [input, sendToAPI, speakReply, stop, unlockAudio, clearListenTimer, scheduleListen, recordFailure, recordSuccess]
   );
 
   const onUtterance = useCallback(
@@ -170,6 +206,11 @@ export default function EnglishAssessmentPage() {
     onNoSpeech: () => {
       if (!voiceModeRef.current || !conversationStartedRef.current || busyRef.current) return;
       scheduleListen(500);
+    },
+    onServiceError: (code) => {
+      if (recordFailure(code)) return;
+      if (!voiceModeRef.current || !conversationStartedRef.current || busyRef.current) return;
+      scheduleListen(1200);
     },
     silenceMs: 1100,
     maxUtteranceMs: 14_000,
@@ -224,8 +265,18 @@ export default function EnglishAssessmentPage() {
     };
   }, [conversationStarted]);
 
+  const retryAfterFailure = useCallback(() => {
+    failuresRef.current = 0;
+    serviceDownRef.current = false;
+    setServiceDown(false);
+    unlockAudio();
+    if (voiceModeRef.current && !busyRef.current) scheduleListen(200);
+  }, [unlockAudio, scheduleListen]);
+
   const statusText =
-    isThinking || isTranscribing
+    serviceDown && !isThinking && !isTranscribing && !isSpeaking && !speakingMessageId
+      ? t.assessmentPage.status.serviceError[lang]
+      : isThinking || isTranscribing
       ? isTranscribing
         ? t.assessmentPage.status.transcribing[lang]
         : t.assessmentPage.status.thinking[lang]
@@ -343,7 +394,15 @@ export default function EnglishAssessmentPage() {
                     {t.assessmentPage.chat.voiceMode[lang]}
                   </p>
                 )}
-                {voiceError ? (
+                {serviceDown ? (
+                  <button
+                    type="button"
+                    onClick={retryAfterFailure}
+                    className="mt-1 text-[11px] font-medium text-[#c9184a] underline-offset-2 hover:underline"
+                  >
+                    {t.assessmentPage.chat.retry[lang]}
+                  </button>
+                ) : voiceError ? (
                   <button
                     type="button"
                     onClick={() => {

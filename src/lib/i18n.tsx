@@ -40,6 +40,10 @@ export const translations = {
         en: "Mic blocked — allow microphone or type instead",
         th: "ไมค์ถูกบล็อก — อนุญาตไมโครโฟน หรือพิมพ์แทน",
       },
+      serviceError: {
+        en: "AI is unavailable right now — try again in a moment",
+        th: "ระบบ AI ขัดข้องชั่วคราว — รอสักครู่แล้วลองใหม่",
+      },
     },
     chat: {
       placeholder: { en: "Speak slowly or type…", th: "พูดช้า ๆ หรือพิมพ์…" },
@@ -51,6 +55,7 @@ export const translations = {
       ai: { en: "AI Tutor", th: "AI ติวเตอร์" },
       voiceMode: { en: "Stable voice mode on", th: "โหมดเสียงเสถียรเปิดอยู่" },
       typeMode: { en: "Type to reply", th: "พิมพ์เพื่อตอบ" },
+      retry: { en: "Try again", th: "ลองใหม่" },
     },
     scenarios: {
       title: { en: "Choose a situation", th: "เลือกสถานการณ์จำลอง" },

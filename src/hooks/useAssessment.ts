@@ -104,8 +104,10 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
     setProgress(0);
   }, []);
 
-  const appendLocalAssistant = useCallback((reply: string) => {
-    if (lastAssistantReplyRef.current === reply) return null;
+  const appendLocalAssistant = useCallback((reply: string, failure?: { errorCode: string }) => {
+    if (lastAssistantReplyRef.current === reply) {
+      return failure ? { reply: '', scores: null, level: null, messageId: '', failed: true as const, ...failure } : null;
+    }
     lastAssistantReplyRef.current = reply;
     const assistantId = crypto.randomUUID();
     setMessages((prev) => [
@@ -116,7 +118,9 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
         content: reply,
       },
     ]);
-    return { reply, scores: null, level: null, messageId: assistantId };
+    return failure
+      ? { reply, scores: null, level: null, messageId: assistantId, failed: true as const, ...failure }
+      : { reply, scores: null, level: null, messageId: assistantId };
   }, []);
 
   const sendToAPI = useCallback(async (
@@ -204,8 +208,12 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
         }),
         signal: controller.signal,
       });
-      const data: AIAssessmentResponse = await res.json();
-      if (!res.ok) throw new Error((data as { error?: string }).error || 'Request failed');
+      const data = (await res.json().catch(() => ({}))) as AIAssessmentResponse & { error?: string; code?: string };
+      if (!res.ok) {
+        const err = new Error(data.error || 'Request failed') as Error & { code?: string };
+        err.code = data.code || `http_${res.status}`;
+        throw err;
+      }
 
       let reply = data.reply || CONTINUE_PROMPT;
       if (lastAssistantReplyRef.current && reply === lastAssistantReplyRef.current) {
@@ -271,14 +279,17 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
         if (abortRef.current === controller) {
           track(ANALYTICS_EVENTS.ASSESSMENT_FAILED, { reason: 'timeout_or_abort' });
           return appendLocalAssistant(
-            "Hmm, that took too long. Please say that again—I'm listening!"
+            "Hmm, that took too long. Please say that again—I'm listening!",
+            { errorCode: 'client_timeout' }
           );
         }
         return null;
       }
-      track(ANALYTICS_EVENTS.ASSESSMENT_FAILED);
+      const errorCode = (e as Error & { code?: string }).code || 'network';
+      track(ANALYTICS_EVENTS.ASSESSMENT_FAILED, { reason: errorCode });
       return appendLocalAssistant(
-        "Oops, something went wrong. No worries—just try again or type your answer!"
+        "Oops, something went wrong. No worries—just try again or type your answer!",
+        { errorCode }
       );
     } finally {
       window.clearTimeout(timeoutId);
