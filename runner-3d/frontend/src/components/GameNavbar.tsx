@@ -45,7 +45,7 @@ export function GameNavbar() {
     <nav className="sticky top-0 z-50 bg-card/80 backdrop-blur-lg border-b border-border/50 shadow-sm">
       <div className="container mx-auto flex items-center justify-between px-4 py-3 lg:px-6">
         <a href="/" className="flex items-center gap-2">
-          <div className="w-9 h-9 flex items-center justify-center text-lg bg-white ring-1 ring-[#0f4c6a]/20 rounded-[5px]">
+          <div className="w-9 h-9 flex items-center justify-center text-lg bg-[#1d4e9e] rounded-[5px]">
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt={t.brandLogo[lang]}

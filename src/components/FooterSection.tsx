@@ -12,7 +12,7 @@ const FooterSection = () => {
       <div className="container mx-auto px-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 flex items-center justify-center bg-white ring-1 ring-[#0f4c6a]/20 rounded-[5px] shrink-0">
+            <div className="w-8 h-8 flex items-center justify-center bg-[#1d4e9e] rounded-[5px] shrink-0">
               <img src={BRAND_LOGO} alt={t.imageAlt.brandLogo[lang]} width={32} height={32} className="w-full h-full object-contain" />
             </div>
             <div>

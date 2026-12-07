@@ -106,7 +106,7 @@ const Navbar = () => {
       <div className="container mx-auto flex items-center justify-between px-4 py-3 lg:px-6">
         <div className="flex items-center gap-4 sm:gap-6">
           <Link to="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-9 h-9 flex items-center justify-center text-lg bg-white ring-1 ring-[#0f4c6a]/20 rounded-[5px]">
+            <div className="w-9 h-9 flex items-center justify-center text-lg bg-[#1d4e9e] rounded-[5px]">
               <img
                 src={BRAND_LOGO}
                 alt={t.imageAlt.brandLogo[lang]}
