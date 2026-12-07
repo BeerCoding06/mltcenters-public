@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Regenerate favicons + logos from src/assets/logo-new.png."""
+"""Regenerate favicons + logos.
+
+- Favicons / app icons / logo.png (what Google shows): src/assets/logo-new.png (KRUMAMCLUB blue).
+- On-site navbar/footer logo (logo-nav.png): src/assets/logo-site.png (original MLTCENTERS logo).
+"""
 from pathlib import Path
 import shutil
 
@@ -40,10 +44,15 @@ icons_ico[0].save(
 
 img.resize((192, 192), Image.Resampling.LANCZOS).save(public / "icon-192.png", "PNG", optimize=True)
 img.resize((512, 512), Image.Resampling.LANCZOS).save(public / "icon-512.png", "PNG", optimize=True)
-img.resize((72, 72), Image.Resampling.LANCZOS).save(public / "logo-nav.png", "PNG", optimize=True)
+site_src = root / "src/assets/logo-site.png"
+site = Image.open(site_src).convert("RGBA") if site_src.exists() else img
+sw, sh = site.size
+sside = min(sw, sh)
+site = site.crop(((sw - sside) // 2, (sh - sside) // 2, (sw - sside) // 2 + sside, (sh - sside) // 2 + sside))
+site.resize((72, 72), Image.Resampling.LANCZOS).save(public / "logo-nav.png", "PNG", optimize=True)
 img.resize((512, 512), Image.Resampling.LANCZOS).save(public / "logo.png", "PNG", optimize=True)
 
-for name in ["logo.png", "favicon.ico", "icon-192.png", "icon-512.png"] + [
+for name in ["logo.png", "logo-nav.png", "favicon.ico", "icon-192.png", "icon-512.png"] + [
     f"favicon-{s}.png" for s in sizes
 ]:
     shutil.copy(public / name, runner_public / name)

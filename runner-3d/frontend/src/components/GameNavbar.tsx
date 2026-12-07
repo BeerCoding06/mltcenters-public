@@ -45,15 +45,15 @@ export function GameNavbar() {
     <nav className="sticky top-0 z-50 bg-card/80 backdrop-blur-lg border-b border-border/50 shadow-sm">
       <div className="container mx-auto flex items-center justify-between px-4 py-3 lg:px-6">
         <a href="/" className="flex items-center gap-2">
-          <div className="w-9 h-9 flex items-center justify-center text-lg bg-[#1d4e9e] rounded-[5px]">
+          <div className="w-9 h-9 flex items-center justify-center text-lg bg-[#29303d] rounded-[5px]">
             <img
-              src={`${import.meta.env.BASE_URL}logo.png`}
+              src={`${import.meta.env.BASE_URL}logo-nav.png`}
               alt={t.brandLogo[lang]}
               className="w-full h-full object-contain"
             />
           </div>
           <span className="text-lg font-bold text-foreground">
-            KRUMAM<span className="text-primary">CLUB</span>
+            MLT<span className="text-primary">CENTERS</span>
           </span>
         </a>
 

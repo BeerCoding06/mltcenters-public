@@ -127,7 +127,7 @@ export default function AdminAnalyticsPage() {
         <form className="w-full max-w-md pastel-card p-8 space-y-4" onSubmit={handleLogin}>
           <div className="text-center space-y-1 mb-2">
             <h1 className="text-2xl font-bold heading-gradient">Admin Login</h1>
-            <p className="text-sm text-muted-foreground">KRUMAMCLUB Analytics</p>
+            <p className="text-sm text-muted-foreground">MLTCENTERS Analytics</p>
           </div>
 
           <div>
