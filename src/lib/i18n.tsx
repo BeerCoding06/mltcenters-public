@@ -258,18 +258,18 @@ export const translations = {
     title: { en: "15 Lessons English Program", th: "15 Lessons English Program" },
     subtitle: {
       en: "Watch the full overview of our 15-lesson English program",
-      th: "ดูภาพรวมหลักสูตรภาษาอังกฤษ 15 บทเรียน — จาก MLTCENTERS",
+      th: "ดูภาพรวมหลักสูตรภาษาอังกฤษ 15 บทเรียน — จาก KRUMAMCLUB",
     },
     cta: { en: "Register now", th: "ลงทะเบียนเลย" },
     playLabel: { en: "Play program video", th: "เล่นวิดีโอแนะนำหลักสูตร" },
     closeLabel: { en: "Close video", th: "ปิดวิดีโอ" },
     unavailable: { en: "Video coming soon", th: "วิดีโอกำลังจะเปิดให้ชมเร็ว ๆ นี้" },
     posterAlt: {
-      en: "Preview of the 15 Lessons English Program video from MLTCENTERS",
-      th: "ตัวอย่างวิดีโอหลักสูตร 15 Lessons English Program จาก MLTCENTERS",
+      en: "Preview of the 15 Lessons English Program video from KRUMAMCLUB",
+      th: "ตัวอย่างวิดีโอหลักสูตร 15 Lessons English Program จาก KRUMAMCLUB",
     },
     ebook: { en: "Ebook", th: "Ebook" },
-    ebookTitle: { en: "MLTCENTERS Ebook", th: "Ebook MLTCENTERS" },
+    ebookTitle: { en: "KRUMAMCLUB Ebook", th: "Ebook KRUMAMCLUB" },
     ebookClose: { en: "Close ebook", th: "ปิด Ebook" },
     ebookDownload: { en: "Download ebook PDF", th: "ดาวน์โหลด Ebook PDF" },
   },
@@ -352,8 +352,8 @@ export const translations = {
           th: "ฝึกกับเครื่องมือ AI จริงในบรรยากาศที่เป็นกันเอง",
         },
         alt: {
-          en: "Students learning English with laptops and digital tools in an MLTCENTERS classroom",
-          th: "นักเรียนเรียนภาษาอังกฤษด้วยแล็ปท็อปและเครื่องมือดิจิทัลในชั้นเรียน MLTCENTERS",
+          en: "Students learning English with laptops and digital tools in an KRUMAMCLUB classroom",
+          th: "นักเรียนเรียนภาษาอังกฤษด้วยแล็ปท็อปและเครื่องมือดิจิทัลในชั้นเรียน KRUMAMCLUB",
         },
       },
       {
@@ -579,8 +579,8 @@ export const translations = {
   schedule: {
     title: { en: "Program Schedule", th: "กำหนดการ" },
     sub: {
-      en: "Two signature programs from MLTCENTERS — learn languages through real experiences, at home and abroad.",
-      th: "สองโปรแกรมหลักของ MLTCENTERS — เรียนรู้ภาษาจากประสบการณ์จริง ทั้งในและต่างประเทศ",
+      en: "Two signature programs from KRUMAMCLUB — learn languages through real experiences, at home and abroad.",
+      th: "สองโปรแกรมหลักของ KRUMAMCLUB — เรียนรู้ภาษาจากประสบการณ์จริง ทั้งในและต่างประเทศ",
     },
     travel: {
       badge: { en: "International Tours", th: "ท่องเที่ยวต่างประเทศ" },
@@ -787,12 +787,12 @@ export const translations = {
   contactPage: {
     title: { en: "Contact Us", th: "ติดต่อเรา" },
     sub: {
-      en: "Reach MLTCENTERS — we're happy to help with workshops and registration.",
-      th: "ติดต่อ MLTCENTERS ได้ทุกช่องทาง ยินดีให้คำปรึกษาเรื่องเวิร์กช็อปและการลงทะเบียน",
+      en: "Reach KRUMAMCLUB — we're happy to help with workshops and registration.",
+      th: "ติดต่อ KRUMAMCLUB ได้ทุกช่องทาง ยินดีให้คำปรึกษาเรื่องเวิร์กช็อปและการลงทะเบียน",
     },
     posterAlt: {
-      en: "MLTCENTERS poster — Modern Language Training Center for English and language learning",
-      th: "โปสเตอร์ MLTCENTERS — ศูนย์ฝึกอบรมภาษาสมัยใหม่ เรียนภาษาอังกฤษและภาษาอื่นๆ",
+      en: "KRUMAMCLUB poster — English Therapy Workshop for English learning",
+      th: "โปสเตอร์ KRUMAMCLUB — เวิร์กช็อปภาษาอังกฤษและจิตวิทยา เรียนภาษาอังกฤษและภาษาอื่นๆ",
     },
     posterCaption: {
       en: "Modern Language Training Center",
@@ -811,20 +811,20 @@ export const translations = {
   },
   imageAlt: {
     brandLogo: {
-      en: "MLTCENTERS logo — modern English language learning and technology workshop",
-      th: "โลโก้ MLTCENTERS — เวิร์กช็อปเรียนภาษาอังกฤษและเทคโนโลยีสมัยใหม่",
+      en: "KRUMAMCLUB logo — modern English language learning and technology workshop",
+      th: "โลโก้ KRUMAMCLUB — เวิร์กช็อปเรียนภาษาอังกฤษและเทคโนโลยีสมัยใหม่",
     },
     hero: {
-      en: "Students learning English through AI tools and interactive technology at MLTCENTERS workshop",
-      th: "นักเรียนเรียนภาษาอังกฤษด้วย AI และเทคโนโลยีในเวิร์กช็อป MLTCENTERS",
+      en: "Students learning English through AI tools and interactive technology at KRUMAMCLUB workshop",
+      th: "นักเรียนเรียนภาษาอังกฤษด้วย AI และเทคโนโลยีในเวิร์กช็อป KRUMAMCLUB",
     },
     aboutWorkshop: {
       en: "English workshop classroom — students practicing language skills with modern technology",
       th: "ห้องเรียนเวิร์กช็อปภาษาอังกฤษ — นักเรียนฝึกทักษะภาษาด้วยเทคโนโลยีสมัยใหม่",
     },
     krumamClub: {
-      en: "Kru Mam — English language teacher and founder of krumam club at MLTCENTERS",
-      th: "ครูแมม — ครูสอนภาษาอังกฤษและผู้ก่อตั้ง krumam club ที่ MLTCENTERS",
+      en: "Kru Mam — English language teacher and founder of KRUMAMCLUB",
+      th: "ครูแมม — ครูสอนภาษาอังกฤษและผู้ก่อตั้ง KRUMAMCLUB",
     },
     krumamClubBanner: {
       en: "Kru Mam Club banner — English language learning community for students overcoming their fear of speaking",
@@ -833,12 +833,12 @@ export const translations = {
   },
   footer: {
     rights: {
-      en: "© 2026 MLTCENTERS Workshop. All rights reserved.",
-      th: "© 2026 MLTCENTERS Workshop สงวนลิขสิทธิ์",
+      en: "© 2026 KRUMAMCLUB English Therapy Workshop. All rights reserved.",
+      th: "© 2026 KRUMAMCLUB English Therapy Workshop สงวนลิขสิทธิ์",
     },
     tagline: {
-      en: "Learning languages through technology",
-      th: "เรียนภาษาผ่านเทคโนโลยี",
+      en: "English & Psychology",
+      th: "ภาษาอังกฤษและจิตวิทยา",
     },
   },
 } as const;

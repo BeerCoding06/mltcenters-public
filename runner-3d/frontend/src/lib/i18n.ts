@@ -9,7 +9,7 @@ export const th = {
     runner: "เกมวิ่ง 3D",
     register: "ลงทะเบียน",
     contact: "ติดต่อ",
-    brand: "MLTCENTERS",
+    brand: "KRUMAMCLUB",
   },
   game: {
     title: "เกมวิ่งภาษาอังกฤษ 3D",

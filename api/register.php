@@ -73,7 +73,7 @@ $mail = build_registration_email($payload);
 try {
     send_registration_mail([
         'replyTo' => $email,
-        'subject' => '[MLTCENTERS] Registration – ' . $payload['firstName'] . ' ' . $payload['lastName'],
+        'subject' => '[KRUMAMCLUB] Registration – ' . $payload['firstName'] . ' ' . $payload['lastName'],
         'text' => $mail['text'],
         'html' => $mail['html'],
     ]);

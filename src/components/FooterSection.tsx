@@ -12,11 +12,11 @@ const FooterSection = () => {
       <div className="container mx-auto px-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 flex items-center justify-center bg-[#29303d] rounded-[5px] shrink-0">
+            <div className="w-8 h-8 flex items-center justify-center bg-white ring-1 ring-[#0f4c6a]/20 rounded-[5px] shrink-0">
               <img src={BRAND_LOGO} alt={t.imageAlt.brandLogo[lang]} width={32} height={32} className="w-full h-full object-contain" />
             </div>
             <div>
-              <span className="font-bold text-foreground">MLT<span className="text-[#0f4c6a]">CENTERS</span></span>
+              <span className="font-bold text-foreground">KRUMAM<span className="text-[#0f4c6a]">CLUB</span></span>
               <p className="text-xs text-muted-foreground">{t.footer.tagline[lang]}</p>
             </div>
           </div>

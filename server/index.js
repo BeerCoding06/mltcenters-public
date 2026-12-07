@@ -76,7 +76,7 @@ const SMTP_USER = process.env.SMTP_USER || '';
 const SMTP_PASS = process.env.SMTP_PASS || '';
 const SMTP_FROM = process.env.SMTP_FROM || SMTP_USER;
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
-const EMAIL_FROM = process.env.EMAIL_FROM || 'MLTCENTERS <onboarding@resend.dev>';
+const EMAIL_FROM = process.env.EMAIL_FROM || 'KRUMAMCLUB <onboarding@resend.dev>';
 const USE_GMAIL_SERVICE = !process.env.SMTP_HOST;
 
 const app = express();
@@ -181,9 +181,9 @@ const FIELD_LABELS = {
 
 function buildRegistrationEmail(body) {
   const lines = REGISTER_FIELDS.map((key) => `${FIELD_LABELS[key]}: ${body[key] ?? ''}`);
-  const text = ['New MLTCENTERS Workshop Registration', '', ...lines, '', `Submitted at: ${new Date().toISOString()}`].join('\n');
+  const text = ['New KRUMAMCLUB English Therapy Workshop Registration', '', ...lines, '', `Submitted at: ${new Date().toISOString()}`].join('\n');
   const html = `
-    <h2>New MLTCENTERS Workshop Registration</h2>
+    <h2>New KRUMAMCLUB English Therapy Workshop Registration</h2>
     <table cellpadding="6" cellspacing="0" style="border-collapse:collapse;">
       ${REGISTER_FIELDS.map(
         (key) =>
@@ -274,7 +274,7 @@ app.post('/api/register', async (req, res) => {
   try {
     await sendRegistrationEmail({
       replyTo: email,
-      subject: `[MLTCENTERS] Registration – ${payload.firstName} ${payload.lastName}`,
+      subject: `[KRUMAMCLUB] Registration – ${payload.firstName} ${payload.lastName}`,
       text,
       html,
     });

@@ -37,7 +37,7 @@ const navCopy = {
     closeMenu: "Close menu",
     switchToTh: "Switch to Thai",
     switchToEn: "Switch to English",
-    brandLogo: "MLTCENTERS logo",
+    brandLogo: "KRUMAMCLUB logo",
     krumam: "krumam club",
   },
   th: {
@@ -57,7 +57,7 @@ const navCopy = {
     closeMenu: "ปิดเมนู",
     switchToTh: "เปลี่ยนเป็นภาษาไทย",
     switchToEn: "Switch to English",
-    brandLogo: "โลโก้ MLTCENTERS",
+    brandLogo: "โลโก้ KRUMAMCLUB",
     krumam: "krumam club",
   },
 } as const;
@@ -68,7 +68,7 @@ type NavLink = {
 };
 
 /**
- * Pixel-matched MLTCENTERS navbar (same markup/classes as main site Navbar).
+ * Pixel-matched KRUMAMCLUB navbar (same markup/classes as main site Navbar).
  * Uses absolute `/…` links so Next basePath does not rewrite main-site routes.
  */
 export function SiteNavbar() {
@@ -120,7 +120,7 @@ export function SiteNavbar() {
       <div className="container mx-auto flex items-center justify-between px-4 py-3 lg:px-6">
         <div className="flex items-center gap-4 sm:gap-6">
           <a href="/" className="flex shrink-0 items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-[5px] bg-[#29303d] text-lg">
+            <div className="flex size-9 items-center justify-center rounded-[5px] bg-white ring-1 ring-[#0f4c6a]/20 text-lg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={BRAND_LOGO}
@@ -131,7 +131,7 @@ export function SiteNavbar() {
               />
             </div>
             <span className="hidden text-lg font-bold text-foreground md:inline">
-              MLT<span className="text-[#0f4c6a]">CENTERS</span>
+              KRUMAM<span className="text-[#0f4c6a]">CLUB</span>
             </span>
           </a>
 

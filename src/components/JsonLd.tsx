@@ -18,7 +18,7 @@ export function OrganizationJsonLd({ lang }: { lang: Lang }) {
     "@type": "EducationalOrganization",
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
-    alternateName: "MLTCENTERS",
+    alternateName: "KRUMAMCLUB",
     url: SITE_URL,
     logo: `${SITE_URL}/icon-192.png`,
     image: `${SITE_URL}/og-image.webp`,
@@ -184,7 +184,7 @@ export function ActivitiesItemListJsonLd({
   const data = {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    name: lang === "th" ? "กิจกรรม MLTCENTERS" : "MLTCENTERS Activities",
+    name: lang === "th" ? "กิจกรรม KRUMAMCLUB" : "KRUMAMCLUB Activities",
     itemListElement: items.map((item, i) => ({
       "@type": "ListItem",
       position: i + 1,

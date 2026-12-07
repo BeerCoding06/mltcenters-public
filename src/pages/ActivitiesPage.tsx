@@ -12,8 +12,8 @@ const activityImages = [
 
 const activityImgAlts: Record<string, { en: string; th: string }> = {
   0: {
-    en: 'Students practicing English conversation with AI chatbots at MLTCENTERS workshop',
-    th: 'นักเรียนฝึกสนทนาภาษาอังกฤษกับ AI chatbot ในเวิร์กช็อป MLTCENTERS',
+    en: 'Students practicing English conversation with AI chatbots at KRUMAMCLUB workshop',
+    th: 'นักเรียนฝึกสนทนาภาษาอังกฤษกับ AI chatbot ในเวิร์กช็อป KRUMAMCLUB',
   },
   1: {
     en: 'English learners using language apps and digital tools in a hands-on workshop',

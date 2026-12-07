@@ -1,5 +1,5 @@
-# MLTCENTERS Workshop
-> MLTCENTERS is a modern language training center in Samut Prakan, Thailand. We run AI-powered English workshops, hands-on language activities, study-travel programs abroad, and interactive learning games for students and professionals.
+# KRUMAMCLUB English Therapy Workshop
+> KRUMAMCLUB is a modern language training center in Samut Prakan, Thailand. We run AI-powered English workshops, hands-on language activities, study-travel programs abroad, and interactive learning games for students and professionals.
 
 Important notes:
 - Website languages: Thai (primary) and English
@@ -22,4 +22,4 @@ Important notes:
 ## Optional
 - [Sitemap](https://www.mltcenters.com/sitemap.xml): Indexable pages on this site
 - [Facebook](https://www.facebook.com/mltcenterbykrumam/): Workshop updates and announcements
-- [YouTube](https://www.youtube.com/@Krumamclub): Video content from MLTCENTERS
+- [YouTube](https://www.youtube.com/@Krumamclub): Video content from KRUMAMCLUB

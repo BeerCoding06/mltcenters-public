@@ -22,7 +22,7 @@ const NAV_LINKS = [
 const EXTERNAL_LINKS = [
   {
     href: 'https://www.facebook.com/mltcenterbykrumam/',
-    label: 'Facebook MLTCENTERS',
+    label: 'Facebook KRUMAMCLUB',
   },
   {
     href: 'https://www.youtube.com/@Krumamclub',
@@ -34,7 +34,7 @@ const EXTERNAL_LINKS = [
   },
   {
     href: 'https://goo.gl/maps/FkR7BQL2cycZTmiy6?g_st=al',
-    label: 'Google Maps — MLTCENTERS สมุทรปราการ',
+    label: 'Google Maps — KRUMAMCLUB สมุทรปราการ',
   },
   {
     href: 'mailto:mltcenterth@gmail.com',
@@ -88,7 +88,7 @@ function homeSections() {
 
   return `
     <section>
-      <h2>ทำไมต้องเวิร์กช็อป MLTCENTERS</h2>
+      <h2>ทำไมต้องเวิร์กช็อป KRUMAMCLUB</h2>
       <p>เรียนภาษาอังกฤษด้วย AI เกม 3D และกิจกรรมลงมือทำจริง ในบรรยากาศเป็นกันเองกับ Kru Mam Club</p>
       <p><a href="${esc(abs('/register'))}">ลงทะเบียนเวิร์กช็อป</a> · <a href="${esc(abs('/about'))}">อ่านเพิ่มเติมเกี่ยวกับเรา</a></p>
     </section>
@@ -112,17 +112,17 @@ function homeSections() {
 function pageSections(path) {
   switch (path) {
     case '/about':
-      return `<section><h2>เกี่ยวกับ MLTCENTERS</h2><p>เวิร์กช็อปภาษาที่ผสาน AI แอปเรียนภาษา เกมทีม และทักษะการนำเสนอดิจิทัล</p></section>`;
+      return `<section><h2>เกี่ยวกับ KRUMAMCLUB</h2><p>เวิร์กช็อปภาษาที่ผสาน AI แอปเรียนภาษา เกมทีม และทักษะการนำเสนอดิจิทัล</p></section>`;
     case '/activities':
       return `<section><h2>กิจกรรมในงาน</h2><ul>${ACTIVITY_ITEMS.map((i) => `<li><strong>${esc(i.name)}</strong> — ${esc(i.description)}</li>`).join('')}</ul></section>`;
     case '/schedule':
       return `<section><h2>กำหนดการทัศนศึกษา</h2><ul>${SCHEDULE_EVENTS.map((e) => `<li>${esc(e.title)} — ${esc(e.desc)}</li>`).join('')}</ul></section>`;
     case '/gallery':
-      return `<section><h2>แกลเลอรีภาพกิจกรรม</h2><p>ชมภาพบรรยากาศเวิร์กช็อปเรียนภาษาอังกฤษและทัศนศึกษา MLTCENTERS</p></section>`;
+      return `<section><h2>แกลเลอรีภาพกิจกรรม</h2><p>ชมภาพบรรยากาศเวิร์กช็อปเรียนภาษาอังกฤษและทัศนศึกษา KRUMAMCLUB</p></section>`;
     case '/register':
-      return `<section><h2>ลงทะเบียนออนไลน์</h2><p>สมัครเข้าร่วมเวิร์กช็อปภาษาและทัศนศึกษา MLTCENTERS กรอกแบบฟอร์มบนหน้านี้</p></section>`;
+      return `<section><h2>ลงทะเบียนออนไลน์</h2><p>สมัครเข้าร่วมเวิร์กช็อปภาษาและทัศนศึกษา KRUMAMCLUB กรอกแบบฟอร์มบนหน้านี้</p></section>`;
     case '/contact':
-      return `<section><h2>ติดต่อ MLTCENTERS</h2><p>โทร <a href="tel:+66948521188">094-852-1188</a> · <a href="mailto:mltcenterth@gmail.com">mltcenterth@gmail.com</a></p></section>`;
+      return `<section><h2>ติดต่อ KRUMAMCLUB</h2><p>โทร <a href="tel:+66948521188">094-852-1188</a> · <a href="mailto:mltcenterth@gmail.com">mltcenterth@gmail.com</a></p></section>`;
     case '/assessment':
       return `<section><h2>คุยภาษาอังกฤษกับ AI</h2><p>ฝึกพูดภาษาอังกฤษแบบสนทนาจริง เลือกสถานการณ์จำลอง</p></section>`;
     default:
@@ -139,7 +139,7 @@ function pageSections(path) {
  */
 export function buildCrawlHtml(path, meta) {
   const p = normalizePath(path);
-  const h1 = meta.h1 || (meta.title ? meta.title.split('|')[0].trim() : 'MLTCENTERS');
+  const h1 = meta.h1 || (meta.title ? meta.title.split('|')[0].trim() : 'KRUMAMCLUB');
   const intro = meta.description || '';
   const breadcrumb =
     p !== '/'

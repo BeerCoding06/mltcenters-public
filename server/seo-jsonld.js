@@ -7,7 +7,7 @@ import {
 } from './seo-content-data.js';
 
 const SITE_URL = 'https://www.mltcenters.com';
-const SITE_NAME = 'MLTCENTERS Workshop';
+const SITE_NAME = 'KRUMAMCLUB English Therapy Workshop';
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.webp`;
 
 /** @type {Record<string, string>} */
@@ -29,7 +29,7 @@ function organizationLd() {
     '@type': 'EducationalOrganization',
     '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
-    alternateName: 'MLTCENTERS',
+    alternateName: 'KRUMAMCLUB',
     url: SITE_URL,
     logo: `${SITE_URL}/icon-192.png`,
     image: DEFAULT_OG_IMAGE,
@@ -166,7 +166,7 @@ function activitiesLd() {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'กิจกรรม MLTCENTERS',
+    name: 'กิจกรรม KRUMAMCLUB',
     itemListElement: ACTIVITY_ITEMS.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,

@@ -3,7 +3,7 @@ import { Noto_Sans_Thai, Poppins } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
 
-/** Same stack as main MLTCENTERS site (`Poppins` + `Noto Sans Thai`). */
+/** Same stack as main KRUMAMCLUB site (`Poppins` + `Noto Sans Thai`). */
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
@@ -19,7 +19,7 @@ const notoSansThai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: "TOEIC เกมส์เศรษฐี | MLTCENTERS",
+  title: "TOEIC เกมส์เศรษฐี | KRUMAMCLUB",
   description: "เกมตอบคำถามภาษาอังกฤษแบบกระดาน — ฝึก TOEIC แบบสนุก",
 };
 

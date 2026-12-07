@@ -3,7 +3,7 @@ import { buildJsonLdHtml } from './seo-jsonld.js';
 import { buildCrawlHtml } from './seo-crawl-body.js';
 
 export const SITE_URL = 'https://www.mltcenters.com';
-export const SITE_NAME = 'MLTCENTERS Workshop';
+export const SITE_NAME = 'KRUMAMCLUB English Therapy Workshop';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.webp`;
 
 const BOT_UA =
@@ -30,8 +30,8 @@ export const KNOWN_SPA_PATHS = new Set([
 ]);
 
 const NOT_FOUND_META = {
-  title: 'ไม่พบหน้า | MLTCENTERS',
-  description: 'ไม่พบหน้าที่คุณต้องการ — กลับไปหน้าแรก MLTCENTERS',
+  title: 'ไม่พบหน้า | KRUMAMCLUB',
+  description: 'ไม่พบหน้าที่คุณต้องการ — กลับไปหน้าแรก KRUMAMCLUB',
   noindex: true,
   notFound: true,
 };
@@ -39,97 +39,97 @@ const NOT_FOUND_META = {
 /** @type {Record<string, { title: string; description: string; noindex?: boolean; h1?: string }>} */
 export const PAGE_META = {
   '/': {
-    title: 'MLTCENTERS | เรียนภาษาผ่านเทคโนโลยี AI — เวิร์กช็อปภาษาสมัยใหม่',
-    h1: 'เรียนภาษาผ่านเทคโนโลยี',
+    title: 'KRUMAMCLUB - ENGLISH THERAPY WORKSHOP | ภาษาอังกฤษและจิตวิทยา',
+    h1: 'KRUMAMCLUB - English Therapy Workshop',
     description:
-      'MLTCENTERS เวิร์กช็อปเรียนภาษาอังกฤษและภาษาต่างประเทศด้วย AI เกม 3D และกิจกรรมเชิงปฏิบัติการ ทัศนศึกษาต่างประเทศ ลงทะเบียนออนไลน์ได้เลย',
+      'KRUMAMCLUB English Therapy Workshop เวิร์กช็อปภาษาอังกฤษและจิตวิทยา เรียนภาษาอังกฤษด้วย AI เกม 3D และกิจกรรมเชิงปฏิบัติการ ทัศนศึกษาต่างประเทศ ลงทะเบียนออนไลน์ได้เลย',
   },
   '/about': {
-    title: 'เกี่ยวกับเรา | MLTCENTERS — เวิร์กช็อปภาษาและเทคโนโลยี',
-    h1: 'เกี่ยวกับ MLTCENTERS',
+    title: 'เกี่ยวกับเรา | KRUMAMCLUB — เวิร์กช็อปภาษาและเทคโนโลยี',
+    h1: 'เกี่ยวกับ KRUMAMCLUB',
     description:
-      'ทำความรู้จัก MLTCENTERS เวิร์กช็อปที่ผสานการเรียนภาษากับ AI แอปเรียนภาษา เกมทีม และทักษะการนำเสนอดิจิทัล',
+      'ทำความรู้จัก KRUMAMCLUB เวิร์กช็อปที่ผสานการเรียนภาษากับ AI แอปเรียนภาษา เกมทีม และทักษะการนำเสนอดิจิทัล',
   },
   '/activities': {
-    title: 'กิจกรรม | MLTCENTERS — ฝึกภาษาด้วย AI เกม และเทคโนโลยี',
+    title: 'กิจกรรม | KRUMAMCLUB — ฝึกภาษาด้วย AI เกม และเทคโนโลยี',
     h1: 'กิจกรรมในงาน',
     description:
-      'กิจกรรม MLTCENTERS: ฝึกสนทนาด้วย AI แอปเรียนภาษา เกมภาษาแบบทีม พรีเซนต์ดิจิทัล และเกมวิ่ง 3D ฝึกภาษาอังกฤษ',
+      'กิจกรรม KRUMAMCLUB: ฝึกสนทนาด้วย AI แอปเรียนภาษา เกมภาษาแบบทีม พรีเซนต์ดิจิทัล และเกมวิ่ง 3D ฝึกภาษาอังกฤษ',
   },
   '/schedule': {
-    title: 'กำหนดการ | MLTCENTERS — ทัศนศึกษาและเวิร์กช็อปภาษา',
+    title: 'กำหนดการ | KRUMAMCLUB — ทัศนศึกษาและเวิร์กช็อปภาษา',
     h1: 'กำหนดการทัศนศึกษาและเวิร์กช็อป',
     description:
-      'ดูกำหนดการทัศนศึกษาต่างประเทศ (สิงคโปร์ มาเลเซีย เกาหลี) และเวิร์กช็อปภาษาที่โรงแรม MLTCENTERS',
+      'ดูกำหนดการทัศนศึกษาต่างประเทศ (สิงคโปร์ มาเลเซีย เกาหลี) และเวิร์กช็อปภาษาที่โรงแรม KRUMAMCLUB',
   },
   '/gallery': {
-    title: 'แกลเลอรี | MLTCENTERS — ภาพบรรยากาศกิจกรรม',
+    title: 'แกลเลอรี | KRUMAMCLUB — ภาพบรรยากาศกิจกรรม',
     h1: 'แกลเลอรีภาพกิจกรรม',
-    description: 'ชมภาพบรรยากาศกิจกรรม MLTCENTERS เวิร์กช็อปภาษา ทัศนศึกษา และการเรียนรู้ด้วยเทคโนโลยี',
+    description: 'ชมภาพบรรยากาศกิจกรรม KRUMAMCLUB เวิร์กช็อปภาษา ทัศนศึกษา และการเรียนรู้ด้วยเทคโนโลยี',
   },
   '/register': {
-    title: 'ลงทะเบียน | MLTCENTERS — สมัครเวิร์กช็อปภาษาออนไลน์',
+    title: 'ลงทะเบียน | KRUMAMCLUB — สมัครเวิร์กช็อปภาษาออนไลน์',
     h1: 'ลงทะเบียนเวิร์กช็อป',
     description:
-      'ลงทะเบียนเข้าร่วมเวิร์กช็อป MLTCENTERS ออนไลน์ จองที่นั่งทัศนศึกษาและคอร์สภาษา',
+      'ลงทะเบียนเข้าร่วมเวิร์กช็อป KRUMAMCLUB ออนไลน์ จองที่นั่งทัศนศึกษาและคอร์สภาษา',
   },
   '/contact': {
-    title: 'ติดต่อเรา | MLTCENTERS — สอบถามเวิร์กช็อปและทัศนศึกษา',
-    h1: 'ติดต่อ MLTCENTERS',
+    title: 'ติดต่อเรา | KRUMAMCLUB — สอบถามเวิร์กช็อปและทัศนศึกษา',
+    h1: 'ติดต่อ KRUMAMCLUB',
     description:
-      'ติดต่อ MLTCENTERS โทร 094-852-1188 อีเมล mltcenterth@gmail.com สมุทรปราการ',
+      'ติดต่อ KRUMAMCLUB โทร 094-852-1188 อีเมล mltcenterth@gmail.com สมุทรปราการ',
   },
   '/assessment': {
-    title: 'คุยภาษาอังกฤษกับ AI | MLTCENTERS',
+    title: 'คุยภาษาอังกฤษกับ AI | KRUMAMCLUB',
     h1: 'คุยภาษาอังกฤษ',
     description: 'ฝึกพูดภาษาอังกฤษกับ AI แบบสนทนาจริง เลือกสถานการณ์จำลอง',
     noindex: true,
   },
   '/assessment/dashboard': {
-    title: 'ผลประเมินภาษาอังกฤษ | MLTCENTERS',
+    title: 'ผลประเมินภาษาอังกฤษ | KRUMAMCLUB',
     h1: 'ผลประเมินภาษาอังกฤษ',
     description: 'ดูผลการประเมินภาษาอังกฤษจากการสนทนากับ AI',
     noindex: true,
   },
   '/admin/analytics': {
-    title: 'Analytics Admin | MLTCENTERS',
+    title: 'Analytics Admin | KRUMAMCLUB',
     h1: 'Analytics Admin',
     description: 'Internal analytics dashboard',
     noindex: true,
   },
   '/vocab': {
-    title: 'เรียนศัพท์ AI | MLTCENTERS — Vocabulary Learning',
+    title: 'เรียนศัพท์ AI | KRUMAMCLUB — Vocabulary Learning',
     h1: 'เรียนศัพท์',
     description:
       'AI vocabulary tutor — learn new words, smart review, quizzes, and daily AI sentences. เรียนศัพท์ ทบทวน และประโยคจาก AI',
     noindex: true,
   },
   '/vocab/onboarding': {
-    title: 'ตั้งเป้าหมายเรียนศัพท์ | MLTCENTERS',
+    title: 'ตั้งเป้าหมายเรียนศัพท์ | KRUMAMCLUB',
     h1: 'ตั้งเป้าหมายการเรียน',
     description: 'Choose your vocabulary learning goal and starting level.',
     noindex: true,
   },
   '/vocab/learn': {
-    title: 'เรียนคำใหม่ | MLTCENTERS Vocab',
+    title: 'เรียนคำใหม่ | KRUMAMCLUB Vocab',
     h1: 'เรียนคำใหม่',
     description: 'Learn new English vocabulary with reveal cards and instant quizzes.',
     noindex: true,
   },
   '/vocab/review': {
-    title: 'ทบทวนศัพท์ | MLTCENTERS Vocab',
+    title: 'ทบทวนศัพท์ | KRUMAMCLUB Vocab',
     h1: 'ทบทวนอัจฉริยะ',
     description: 'Smart spaced-repetition review for words due today.',
     noindex: true,
   },
   '/vocab/quiz': {
-    title: 'แบบทดสอบศัพท์ | MLTCENTERS Vocab',
+    title: 'แบบทดสอบศัพท์ | KRUMAMCLUB Vocab',
     h1: 'แบบทดสอบ',
     description: 'Mixed vocabulary quiz — MCQ, typing, and fill-in-the-blank.',
     noindex: true,
   },
   '/vocab/sentences': {
-    title: 'ประโยค AI วันนี้ | MLTCENTERS Vocab',
+    title: 'ประโยค AI วันนี้ | KRUMAMCLUB Vocab',
     h1: 'ประโยคจาก AI',
     description: 'Five AI-generated sentences using words you have learned.',
     noindex: true,
@@ -137,10 +137,10 @@ export const PAGE_META = {
 };
 
 export const RUNNER_META = {
-  title: 'เกมวิ่งภาษาอังกฤษ 3D | MLTCENTERS — ฝึกอ่านและตอบคำถามขณะวิ่ง',
+  title: 'เกมวิ่งภาษาอังกฤษ 3D | KRUMAMCLUB — ฝึกอ่านและตอบคำถามขณะวิ่ง',
   h1: 'เกมวิ่งภาษาอังกฤษ 3D',
   description:
-    'เกมวิ่ง 3D ฝึกภาษาอังกฤษสำหรับเด็ก — อ่านคำถาม ตอบขณะวิ่ง สนุกและได้เรียนรู้ไปพร้อมกัน จาก MLTCENTERS',
+    'เกมวิ่ง 3D ฝึกภาษาอังกฤษสำหรับเด็ก — อ่านคำถาม ตอบขณะวิ่ง สนุกและได้เรียนรู้ไปพร้อมกัน จาก KRUMAMCLUB',
 };
 
 export function isCrawler(userAgent = '') {

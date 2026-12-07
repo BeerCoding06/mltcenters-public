@@ -68,15 +68,15 @@ export function SiteSEO() {
   const fields = config
     ? resolveSeoFields(config, lang)
     : {
-        title: lang === "th" ? "ไม่พบหน้า | MLTCENTERS" : "Page Not Found | MLTCENTERS",
+        title: lang === "th" ? "ไม่พบหน้า | KRUMAMCLUB" : "Page Not Found | KRUMAMCLUB",
         description:
           lang === "th"
-            ? "ไม่พบหน้าที่คุณต้องการ — กลับไปหน้าแรก MLTCENTERS"
-            : "The page you requested was not found — return to MLTCENTERS home.",
+            ? "ไม่พบหน้าที่คุณต้องการ — กลับไปหน้าแรก KRUMAMCLUB"
+            : "The page you requested was not found — return to KRUMAMCLUB home.",
         keywords: undefined,
         canonical: `${SITE_URL}${pathname}`,
         ogImage: `${SITE_URL}/og-image.webp`,
-        ogImageAlt: "MLTCENTERS",
+        ogImageAlt: "KRUMAMCLUB",
         noindex: true,
         path: pathname,
         jsonLdType: "WebPage" as const,

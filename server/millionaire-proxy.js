@@ -15,7 +15,7 @@ const UNAVAILABLE_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TOEIC เกมส์เศรษฐี | MLTCENTERS</title>
+  <title>TOEIC เกมส์เศรษฐี | KRUMAMCLUB</title>
   <style>
     body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
       font-family: system-ui, sans-serif; background:#0a0a0f; color:#e8e8ed; }
@@ -29,7 +29,7 @@ const UNAVAILABLE_HTML = `<!doctype html>
   <div class="box">
     <h1>TOEIC เกมส์เศรษฐี ยังไม่พร้อม</h1>
     <p>เซิร์ฟเวอร์เกมยังไม่สตาร์ท หรือกำลังรีดีพลอยอยู่ กรุณารอสักครู่แล้วลองใหม่</p>
-    <p><a href="/">← กลับหน้าแรก MLTCENTERS</a></p>
+    <p><a href="/">← กลับหน้าแรก KRUMAMCLUB</a></p>
   </div>
 </body>
 </html>`;

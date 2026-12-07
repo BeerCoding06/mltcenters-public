@@ -123,7 +123,7 @@ function send_registration_mail(array $data): void
     $smtpPass = mail_normalize_password(mail_env('MAIL_SMTP_PASS') ?? mail_env('SMTP_PASS'));
     $recipients = mail_parse_recipients(mail_env('REGISTER_TO_EMAIL'));
     $fromEmail = mail_env('MAIL_SMTP_FROM', $smtpUser);
-    $fromName = mail_env('MAIL_SMTP_FROM_NAME', 'MLTCENTERS Workshop');
+    $fromName = mail_env('MAIL_SMTP_FROM_NAME', 'KRUMAMCLUB English Therapy Workshop');
 
     if ($smtpUser === '' || !$smtpPass) {
         throw new MailException('MAIL_SMTP_USER and MAIL_SMTP_PASS must be set in .env');
@@ -193,8 +193,8 @@ function build_registration_email(array $payload): array
     }
 
     $submitted = gmdate('c');
-    $text = "New MLTCENTERS Workshop Registration\n\n" . implode("\n", $lines) . "\n\nSubmitted at: {$submitted}";
-    $html = '<h2>New MLTCENTERS Workshop Registration</h2>'
+    $text = "New KRUMAMCLUB English Therapy Workshop Registration\n\n" . implode("\n", $lines) . "\n\nSubmitted at: {$submitted}";
+    $html = '<h2>New KRUMAMCLUB English Therapy Workshop Registration</h2>'
         . '<table cellpadding="6" cellspacing="0" style="border-collapse:collapse;">'
         . $rows
         . '</table>'

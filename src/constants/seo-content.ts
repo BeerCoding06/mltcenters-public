@@ -3,7 +3,7 @@ import type { Lang } from "@/constants/seo";
 export const HOME_FAQ: Record<Lang, { question: string; answer: string }[]> = {
   th: [
     {
-      question: "MLTCENTERS เหมาะกับใครบ้าง?",
+      question: "KRUMAMCLUB เหมาะกับใครบ้าง?",
       answer: "เหมาะกับนักเรียน นักศึกษา และผู้ที่ต้องการพัฒนาภาษาอังกฤษด้วยเทคโนโลยี AI เกม และกิจกรรมเชิงปฏิบัติการ",
     },
     {
@@ -21,7 +21,7 @@ export const HOME_FAQ: Record<Lang, { question: string; answer: string }[]> = {
   ],
   en: [
     {
-      question: "Who is MLTCENTERS for?",
+      question: "Who is KRUMAMCLUB for?",
       answer: "Students and learners who want to improve English through AI, games, and hands-on workshops.",
     },
     {
