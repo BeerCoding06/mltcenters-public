@@ -23,6 +23,7 @@ import {
   millionaireUnavailableHandler,
 } from './millionaire-proxy.js';
 import { classifyAiError, AI_ERROR_TEXT } from './ai-errors.js';
+import { defaultFallbackModel, withModelFallback } from './ai-model.js';
 import { createTranscribeHandler } from './transcribe.js';
 import { isPhpMailerReady, sendViaPhpMailer } from './php-mailer.js';
 import {
@@ -116,14 +117,19 @@ const AI_MODEL =
 
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 20_000;
 
+const AI_FALLBACK_MODEL = process.env.AI_FALLBACK_MODEL || defaultFallbackModel(AI_BASE_URL);
+
 const openai = AI_API_KEY
-  ? new OpenAI({
-      apiKey: AI_API_KEY,
-      ...(AI_BASE_URL ? { baseURL: AI_BASE_URL } : {}),
-      // Fail fast: the browser gives up at ~35s, so never let one call hang longer.
-      timeout: AI_TIMEOUT_MS,
-      maxRetries: 1,
-    })
+  ? withModelFallback(
+      new OpenAI({
+        apiKey: AI_API_KEY,
+        ...(AI_BASE_URL ? { baseURL: AI_BASE_URL } : {}),
+        // Fail fast: the browser gives up at ~35s, so never let one call hang longer.
+        timeout: AI_TIMEOUT_MS,
+        maxRetries: 1,
+      }),
+      { fallbackModel: AI_FALLBACK_MODEL }
+    )
   : null;
 
 app.get('/api/health', (_req, res) => {
@@ -314,6 +320,12 @@ async function createAssessCompletion(openaiClient, apiMessages, options = {}) {
   });
 }
 
+function sendAiError(res, err, tag = 'ai') {
+  const { status, code } = classifyAiError(err);
+  console.error(`[${tag}] ${code}:`, err?.status || '', err?.message || err);
+  return res.status(status).json({ error: AI_ERROR_TEXT[code], code });
+}
+
 app.post('/api/assess', async (req, res) => {
   if (!openai) {
     return res.status(503).json({
@@ -379,9 +391,7 @@ app.post('/api/assess', async (req, res) => {
     logAssessDebug('final response', parsed.reply);
     return res.json(parsed);
   } catch (err) {
-    const { status, code } = classifyAiError(err);
-    console.error(`[assess] ${code}:`, err?.status || '', err?.message || err);
-    return res.status(status).json({ error: AI_ERROR_TEXT[code], code });
+    return sendAiError(res, err, 'assess');
   }
 });
 
@@ -427,8 +437,7 @@ app.post('/api/toeic-friend', async (req, res) => {
     }
     return res.json({ advice });
   } catch (err) {
-    console.error('[toeic-friend]', err);
-    return res.status(500).json({ error: err.message || 'AI request failed' });
+    return sendAiError(res, err, 'toeic-friend');
   }
 });
 
@@ -474,8 +483,7 @@ app.post('/api/toeic-translate', async (req, res) => {
       }
       return res.json({ explanationTh: String(parsed.explanationTh) });
     } catch (err) {
-      console.error('[toeic-translate explanation]', err);
-      return res.status(500).json({ error: err.message || 'AI request failed' });
+      return sendAiError(res, err, 'toeic-translate explanation');
     }
   }
 
@@ -533,8 +541,7 @@ Do NOT reveal which choice is correct. Do NOT add explanations. Keep choiceIds i
       })),
     });
   } catch (err) {
-    console.error('[toeic-translate]', err);
-    return res.status(500).json({ error: err.message || 'AI request failed' });
+    return sendAiError(res, err, 'toeic-translate');
   }
 });
 

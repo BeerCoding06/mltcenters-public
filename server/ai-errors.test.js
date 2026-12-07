@@ -15,3 +15,11 @@ describe('classifyAiError', () => {
     expect(classifyAiError(new Error('boom')).code).toBe('ai_unavailable');
   });
 });
+
+describe('classifyAiError status', () => {
+  it('always uses 503 so Cloudflare does not replace the body', () => {
+    for (const err of [{ status: 401 }, { status: 429 }, { name: 'APIConnectionTimeoutError' }, new Error('x')]) {
+      expect(classifyAiError(err).status).toBe(503);
+    }
+  });
+});
