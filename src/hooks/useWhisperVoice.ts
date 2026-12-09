@@ -35,6 +35,12 @@ const CALIBRATE_MS = 350;
 /** Speech must be this many times louder than the room noise */
 const NOISE_FLOOR_FACTOR = 3;
 const MAX_DYNAMIC_THRESHOLD = 0.08;
+/** Speech has syllables: at least one unbroken loud stretch this long (noise is spiky) */
+const MIN_CONTINUOUS_MS = 220;
+/** Share of the utterance that must be loud; scattered noise over seconds stays far below */
+const MIN_VOICED_RATIO = 0.3;
+/** How fast the noise floor follows the room while nobody is speaking */
+const FLOOR_ADAPT = 0.03;
 
 /**
  * MediaRecorder + WebAudio VAD → Whisper (/api/transcribe) as raw audio body.
@@ -74,6 +80,9 @@ export function useWhisperVoice({
   const lastFrameAtRef = useRef(0);
   const noiseSumRef = useRef(0);
   const noiseFramesRef = useRef(0);
+  const runMsRef = useRef(0);
+  const maxRunMsRef = useRef(0);
+  const floorRef = useRef(0);
   const thresholdRef = useRef(silenceThreshold);
   const stoppingRef = useRef(false);
   const mutedRef = useRef(false);
@@ -274,46 +283,52 @@ export function useWhisperVoice({
       return;
     }
     if (noiseFramesRef.current > 0) {
-      const floor = noiseSumRef.current / noiseFramesRef.current;
-      thresholdRef.current = Math.max(
-        silenceThreshold,
-        Math.min(MAX_DYNAMIC_THRESHOLD, floor * NOISE_FLOOR_FACTOR)
-      );
+      floorRef.current = noiseSumRef.current / noiseFramesRef.current;
       noiseFramesRef.current = 0;
     }
+    // Keep learning the room while nobody talks, so a fan/AC/TV getting louder
+    // raises the bar instead of slowly piling up fake "speech"
+    if (speechStartedAtRef.current == null && rms < thresholdRef.current * 1.5) {
+      floorRef.current += (rms - floorRef.current) * FLOOR_ADAPT;
+    }
+    thresholdRef.current = Math.max(
+      silenceThreshold,
+      Math.min(MAX_DYNAMIC_THRESHOLD, floorRef.current * NOISE_FLOOR_FACTOR)
+    );
 
     if (rms >= thresholdRef.current) {
       lastLoudAtRef.current = now;
       voicedMsRef.current += dt;
-      if (speechStartedAtRef.current == null) {
-        speechStartedAtRef.current = now;
-        onPreviewRef.current?.('…');
-      }
+      runMsRef.current += dt;
+      if (runMsRef.current > maxRunMsRef.current) maxRunMsRef.current = runMsRef.current;
+      if (speechStartedAtRef.current == null) speechStartedAtRef.current = now;
+    } else {
+      runMsRef.current = 0;
     }
 
     const silentFor = now - lastLoudAtRef.current;
+    const span = speechStartedAtRef.current != null ? lastLoudAtRef.current - speechStartedAtRef.current + 1 : 0;
+    const looksLikeSpeech =
+      voicedMsRef.current >= minSpeechMs &&
+      maxRunMsRef.current >= MIN_CONTINUOUS_MS &&
+      voicedMsRef.current / span >= MIN_VOICED_RATIO;
 
-    if (
-      speechStartedAtRef.current != null &&
-      silentFor >= silenceMs &&
-      voicedMsRef.current < minSpeechMs
-    ) {
-      // Just a blip (click, cough, speaker echo): forget it and keep listening
+    if (speechStartedAtRef.current != null && silentFor >= silenceMs && !looksLikeSpeech) {
+      // Blip or scattered background noise: drop it locally (no upload, no API cost)
       speechStartedAtRef.current = null;
       voicedMsRef.current = 0;
-      onPreviewRef.current?.('');
+      maxRunMsRef.current = 0;
+      runMsRef.current = 0;
     }
 
     const shouldCutForSilence =
-      speechStartedAtRef.current != null &&
-      voicedMsRef.current >= minSpeechMs &&
-      silentFor >= silenceMs;
+      speechStartedAtRef.current != null && looksLikeSpeech && silentFor >= silenceMs;
 
     // Length cap counts from when the user started talking, not from when the mic opened
     const shouldCutForMax =
       speechStartedAtRef.current != null &&
       now - speechStartedAtRef.current >= maxUtteranceMs &&
-      voicedMsRef.current >= minSpeechMs;
+      looksLikeSpeech;
 
     if (shouldCutForSilence || shouldCutForMax) {
       void stopRef.current();
@@ -349,6 +364,9 @@ export function useWhisperVoice({
     mutedRef.current = false;
     speechStartedAtRef.current = null;
     voicedMsRef.current = 0;
+    runMsRef.current = 0;
+    maxRunMsRef.current = 0;
+    floorRef.current = 0;
     lastFrameAtRef.current = 0;
     noiseSumRef.current = 0;
     noiseFramesRef.current = 0;
