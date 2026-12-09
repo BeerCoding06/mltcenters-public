@@ -44,6 +44,10 @@ export const translations = {
         en: "AI is unavailable right now — try again in a moment",
         th: "ระบบ AI ขัดข้องชั่วคราว — รอสักครู่แล้วลองใหม่",
       },
+      audioBlocked: {
+        en: "Can't play AI voice — check volume/silent mode, or tap Hear again",
+        th: "เบราว์เซอร์ไม่เล่นเสียง AI — เช็กเสียง/โหมดเงียบ แล้วกด 'ฟังอีกครั้ง'",
+      },
     },
     chat: {
       placeholder: { en: "Speak slowly or type…", th: "พูดช้า ๆ หรือพิมพ์…" },

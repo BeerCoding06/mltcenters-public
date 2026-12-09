@@ -205,6 +205,29 @@ describe('parseAssessResponse', () => {
     expect(parsed.reply).toBe('Great job!');
     expect(parsed.level).toBe('Intermediate');
   });
+
+  it('takes the first object when the model returns two', () => {
+    const parsed = parseAssessResponse('{"reply":"Hi there!","level":"Beginner"}\n{"note":"x"}');
+    expect(parsed.reply).toBe('Hi there!');
+  });
+
+  it('salvages the reply from malformed JSON instead of showing raw JSON', () => {
+    const parsed = parseAssessResponse(
+      `{"reply":"That's great to hear! What have you been enjoying lately?","scores":{"grammar":95,"vocabulary":90},"level":"Intermediate"`
+    );
+    expect(parsed.reply).toBe("That's great to hear! What have you been enjoying lately?");
+  });
+
+  it('strips a JSON tail glued to plain text', () => {
+    const parsed = parseAssessResponse(
+      `That's great to hear! What have you been enjoying lately?","scores":{"grammar":95},"level":"Intermediate"}`
+    );
+    expect(parsed.reply).toBe("That's great to hear! What have you been enjoying lately?");
+  });
+
+  it('handles fenced JSON', () => {
+    expect(parseAssessResponse('```json\n{"reply":"Nice!"}\n```').reply).toBe('Nice!');
+  });
 });
 
 describe('repeated prompts / context', () => {

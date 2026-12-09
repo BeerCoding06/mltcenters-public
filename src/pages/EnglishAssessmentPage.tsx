@@ -35,7 +35,7 @@ export default function EnglishAssessmentPage() {
   const listenTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
-  const { speak, stop, unlockAudio, isSpeaking } = useTextToSpeech();
+  const { speak, stop, unlockAudio, isSpeaking, audioBlocked } = useTextToSpeech();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -280,6 +280,8 @@ export default function EnglishAssessmentPage() {
       ? isTranscribing
         ? t.assessmentPage.status.transcribing[lang]
         : t.assessmentPage.status.thinking[lang]
+      : audioBlocked && !isSpeaking
+        ? t.assessmentPage.status.audioBlocked[lang]
       : isSpeaking || speakingMessageId
         ? t.assessmentPage.status.speaking[lang]
         : isListening

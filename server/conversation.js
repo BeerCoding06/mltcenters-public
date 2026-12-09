@@ -307,24 +307,77 @@ export function logAssessPrompt(apiMessages) {
   console.info('[assess] final prompt sent to LLM:', JSON.stringify(summary, null, 2));
 }
 
+/** First balanced {...} block in text (string-aware), or null. */
+function firstJsonObject(text) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) return text.slice(start, i + 1);
+  }
+  return null;
+}
+
+function tryParse(json) {
+  try {
+    const v = JSON.parse(json);
+    return v && typeof v === 'object' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pull "reply":"..." out of malformed JSON so raw JSON never reaches the chat. */
+function salvageReply(text) {
+  const m = text.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (m) {
+    try {
+      return JSON.parse(`"${m[1]}"`);
+    } catch {
+      return m[1];
+    }
+  }
+  if (/"reply"\s*:|"scores"\s*:/.test(text)) {
+    return text
+      .replace(/^[\s\S]*?"reply"\s*:\s*"/, '')
+      .replace(/"?\s*,?\s*"(scores|level)"\s*:[\s\S]*$/, '')
+      .replace(/["{}]+$/g, '')
+      .trim();
+  }
+  return null;
+}
+
 /** @param {string} content */
 export function parseAssessResponse(content) {
-  const trimmed = (content || '').trim();
-  const jsonMatch = trimmed.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) {
-    return { reply: postProcessReply(trimmed), scores: null, level: null };
+  const trimmed = (content || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+
+  const block = firstJsonObject(trimmed);
+  const parsed = (block && tryParse(block)) || null;
+  if (parsed && 'reply' in parsed) {
+    return {
+      reply: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : CONTINUE_PROMPT,
+      scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : null,
+      level: typeof parsed.level === 'string' ? parsed.level : null,
+    };
   }
 
-  try {
-    const parsed = JSON.parse(jsonMatch[0]);
-    return {
-      reply: typeof parsed.reply === 'string' ? parsed.reply.trim() : CONTINUE_PROMPT,
-      scores: parsed.scores ?? null,
-      level: parsed.level ?? null,
-    };
-  } catch {
-    return { reply: postProcessReply(trimmed), scores: null, level: null };
+  const salvaged = salvageReply(trimmed);
+  if (salvaged != null) {
+    return { reply: postProcessReply(salvaged), scores: null, level: null };
   }
+  return { reply: postProcessReply(trimmed), scores: null, level: null };
 }
 
 /** @param {string} previousAssistant @param {string} latestUserMessage */

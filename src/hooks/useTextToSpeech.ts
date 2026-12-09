@@ -11,11 +11,25 @@ const TTS_WATCHDOG_MS_PER_CHAR = 90;
 /** Chrome drops an utterance queued in the same tick as cancel() — wait a beat */
 const CANCEL_SETTLE_MS = 60;
 
-function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+/** No onstart within this time = the browser is not playing it */
+const TTS_START_TIMEOUT_MS = 2_500;
+
+const PREFERRED_VOICE_RE = /Samantha|Karen|Daniel|Aria|Jenny|Guy|Zira|David/i;
+
+/**
+ * Prefer voices built into the device: Chrome's "Google …" voices are fetched over
+ * the network and often fail silently (no start, no error).
+ */
+export function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  const en = voices.filter((v) => /^en[-_]/i.test(v.lang) || v.lang === 'en');
+  const local = en.filter((v) => v.localService);
+  const us = (list: SpeechSynthesisVoice[]) => list.filter((v) => /^en[-_]US/i.test(v.lang));
   return (
-    voices.find((v) => /Google US English|Samantha|Karen|Daniel/i.test(v.name)) ||
-    voices.find((v) => v.lang === 'en-US') ||
-    voices.find((v) => v.lang.startsWith('en'))
+    local.find((v) => PREFERRED_VOICE_RE.test(v.name)) ||
+    us(local)[0] ||
+    local[0] ||
+    us(en)[0] ||
+    en[0]
   );
 }
 
@@ -29,7 +43,10 @@ export function useTextToSpeech() {
   /** Hold the live utterance so Chrome does not garbage-collect it before onend */
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const startTimerRef = useRef<number | null>(null);
+  const noStartTimerRef = useRef<number | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  /** True after the browser refused to play speech even with the default voice */
+  const [audioBlocked, setAudioBlocked] = useState(false);
 
   const clearWatchdog = useCallback(() => {
     if (watchdogRef.current != null) {
@@ -39,6 +56,10 @@ export function useTextToSpeech() {
     if (startTimerRef.current != null) {
       window.clearTimeout(startTimerRef.current);
       startTimerRef.current = null;
+    }
+    if (noStartTimerRef.current != null) {
+      window.clearTimeout(noStartTimerRef.current);
+      noStartTimerRef.current = null;
     }
   }, []);
 
@@ -124,13 +145,7 @@ export function useTextToSpeech() {
       }
 
       if (voicesRef.current.length === 0) voicesRef.current = synth.getVoices();
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = 'en-US';
-      u.rate = CHILD_SPEECH_RATE;
-      u.pitch = CHILD_SPEECH_PITCH;
-      u.volume = 1;
-      const voice = pickEnglishVoice(voicesRef.current);
-      if (voice) u.voice = voice;
+      const preferredVoice = pickEnglishVoice(voicesRef.current) ?? null;
 
       let settled = false;
       const settle = () => {
@@ -143,52 +158,92 @@ export function useTextToSpeech() {
         onEnd?.();
       };
 
-      u.onstart = () => {
-        if (genRef.current !== gen) return;
-        setIsSpeaking(true);
-        track(ANALYTICS_EVENTS.TTS_STARTED);
-      };
-      u.onend = () => {
-        track(ANALYTICS_EVENTS.TTS_COMPLETED);
-        settle();
-      };
-      u.onerror = () => {
-        settle();
-      };
-
       const watchdogMs = Math.max(
         TTS_WATCHDOG_MIN_MS,
         Math.ceil((t.length * TTS_WATCHDOG_MS_PER_CHAR) / CHILD_SPEECH_RATE)
       );
-      watchdogRef.current = window.setTimeout(() => {
-        watchdogRef.current = null;
-        if (import.meta.env.DEV) {
-          console.warn('[tts] watchdog fired — forcing speech end');
-        }
-        try {
-          synth.cancel();
-        } catch {
-          /* ignore */
-        }
-        settle();
-      }, watchdogMs);
 
-      utteranceRef.current = u;
-      const start = () => {
-        startTimerRef.current = null;
-        if (genRef.current !== gen) return;
-        try {
-          synth.speak(u);
-          if (synth.paused) synth.resume();
-        } catch {
+      /** attempt 0: preferred voice; attempt 1: browser default voice */
+      const attempt = (n: 0 | 1, delayMs: number) => {
+        let started = false;
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'en-US';
+        u.rate = CHILD_SPEECH_RATE;
+        u.pitch = CHILD_SPEECH_PITCH;
+        u.volume = 1;
+        if (n === 0 && preferredVoice) u.voice = preferredVoice;
+
+        const giveUpOrRetry = () => {
+          if (settled || genRef.current !== gen || started) return;
+          clearWatchdog();
+          try {
+            synth.cancel();
+          } catch {
+            /* ignore */
+          }
+          if (n === 0) {
+            attempt(1, CANCEL_SETTLE_MS);
+          } else {
+            setAudioBlocked(true);
+            settle();
+          }
+        };
+
+        u.onstart = () => {
+          if (genRef.current !== gen) return;
+          started = true;
+          if (noStartTimerRef.current != null) {
+            window.clearTimeout(noStartTimerRef.current);
+            noStartTimerRef.current = null;
+          }
+          setAudioBlocked(false);
+          setIsSpeaking(true);
+          track(ANALYTICS_EVENTS.TTS_STARTED);
+          watchdogRef.current = window.setTimeout(() => {
+            watchdogRef.current = null;
+            if (import.meta.env.DEV) console.warn('[tts] watchdog fired — forcing speech end');
+            try {
+              synth.cancel();
+            } catch {
+              /* ignore */
+            }
+            settle();
+          }, watchdogMs);
+        };
+        u.onend = () => {
+          if (!started) return giveUpOrRetry();
+          track(ANALYTICS_EVENTS.TTS_COMPLETED);
           settle();
-        }
+        };
+        u.onerror = () => {
+          if (!started) return giveUpOrRetry();
+          settle();
+        };
+
+        utteranceRef.current = u;
+        const start = () => {
+          startTimerRef.current = null;
+          if (genRef.current !== gen || settled) return;
+          try {
+            synth.speak(u);
+            if (synth.paused) synth.resume();
+          } catch {
+            giveUpOrRetry();
+            return;
+          }
+          noStartTimerRef.current = window.setTimeout(() => {
+            noStartTimerRef.current = null;
+            giveUpOrRetry();
+          }, TTS_START_TIMEOUT_MS);
+        };
+        if (delayMs > 0) startTimerRef.current = window.setTimeout(start, delayMs);
+        else start();
       };
-      if (hadQueue) startTimerRef.current = window.setTimeout(start, CANCEL_SETTLE_MS);
-      else start();
+
+      attempt(0, hadQueue ? CANCEL_SETTLE_MS : 0);
     },
     [synth, clearWatchdog]
   );
 
-  return { speak, stop, unlockAudio, isSpeaking };
+  return { speak, stop, unlockAudio, isSpeaking, audioBlocked };
 }
