@@ -19,7 +19,7 @@ const notoSansThai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: "TOEIC เกมส์เศรษฐี | KRUMAMCLUB",
+  title: "เกมไต่บันได TOEIC | KRUMAMCLUB",
   description: "เกมตอบคำถามภาษาอังกฤษแบบกระดาน — ฝึก TOEIC แบบสนุก",
 };
 

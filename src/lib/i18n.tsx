@@ -14,7 +14,7 @@ export const translations = {
     assessment: { en: "Chat English", th: "คุยภาษาอังกฤษ" },
     quizMenu: { en: "AI / Vocab", th: "AI/คำศัพท์" },
     vocab: { en: "Vocabulary", th: "ศัพท์" },
-    quizBoard: { en: "TOEIC Millionaire", th: "TOEIC เกมส์เศรษฐี" },
+    quizBoard: { en: "TOEIC Quiz Ladder", th: "เกมไต่บันได TOEIC" },
     runner: { en: "3D Runner Game", th: "เกมวิ่ง 3D" },
     wordBite: { en: "Word Bite Zombie Game", th: "เกมยิงซอมบี้ทายศัพท์" },
   },
@@ -842,6 +842,10 @@ export const translations = {
     },
   },
   footer: {
+    trademark: {
+      en: "TOEIC is a registered trademark of ETS. This site is not endorsed or approved by ETS.",
+      th: "TOEIC เป็นเครื่องหมายการค้าจดทะเบียนของ ETS เว็บไซต์นี้ไม่ได้รับการรับรองหรืออนุมัติจาก ETS",
+    },
     rights: {
       en: "© 2026 MLTCENTERS Workshop. All rights reserved.",
       th: "© 2026 MLTCENTERS Workshop สงวนลิขสิทธิ์",

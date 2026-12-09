@@ -76,6 +76,9 @@ export default function LandingPage() {
         <p className="text-xs text-[var(--millionaire-silver)]">
           {t.landingGuestNote}
         </p>
+        <p className="text-xs text-[var(--millionaire-silver)]">
+          TOEIC is a registered trademark of ETS. This game is not endorsed or approved by ETS.
+        </p>
       </main>
     </div>
   );
