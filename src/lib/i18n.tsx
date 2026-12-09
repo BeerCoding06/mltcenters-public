@@ -16,6 +16,7 @@ export const translations = {
     vocab: { en: "Vocabulary", th: "ศัพท์" },
     quizBoard: { en: "TOEIC Millionaire", th: "TOEIC เกมส์เศรษฐี" },
     runner: { en: "3D Runner Game", th: "เกมวิ่ง 3D" },
+    wordBite: { en: "Word Bite Zombie Game", th: "เกมยิงซอมบี้ทายศัพท์" },
   },
   assessmentPage: {
     title: { en: "Chat in English", th: "คุยภาษาอังกฤษ" },
