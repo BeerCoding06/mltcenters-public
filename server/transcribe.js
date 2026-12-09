@@ -13,6 +13,35 @@ function extFromMime(mimeType = '') {
   return 'webm';
 }
 
+/**
+ * Whisper invents text for noise ("Thank you.", "Thanks for watching!").
+ * Drop segments it marks as probably not speech, and known caption-style hallucinations.
+ */
+const HALLUCINATION_RE =
+  /^(?:(?:thanks?|thank you) for watching|please subscribe|subtitles? by|subscribe to|.*amara\.org)\b.{0,60}$|^\[?(?:music|applause|silence|blank_audio)\]?\.?$|^you\.?$/i;
+
+export function speechTextFromVerbose(result) {
+  const segments = Array.isArray(result?.segments) ? result.segments : null;
+  if (!segments) return String(result?.text || '');
+  return segments
+    .filter((seg) => {
+      const noSpeech = Number(seg?.no_speech_prob) || 0;
+      const logprob = Number(seg?.avg_logprob);
+      const compression = Number(seg?.compression_ratio) || 0;
+      if (noSpeech >= 0.85) return false;
+      if (noSpeech >= 0.5 && Number.isFinite(logprob) && logprob <= -0.8) return false;
+      if (compression > 2.6) return false;
+      return true;
+    })
+    .map((seg) => String(seg?.text || ''))
+    .join(' ');
+}
+
+export function isLikelyHallucination(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  return !t || HALLUCINATION_RE.test(t);
+}
+
 async function transcribeBuffer(openai, buffer, mimeType, language, whisperModel) {
   if (!buffer || buffer.length < 256) {
     const err = new Error('Audio too short');
@@ -34,11 +63,12 @@ async function transcribeBuffer(openai, buffer, mimeType, language, whisperModel
     file,
     model: whisperModel,
     language: language === 'th' ? 'th' : 'en',
-    response_format: 'json',
+    response_format: 'verbose_json',
     temperature: 0,
   });
 
-  return String(result?.text || '').replace(/\s+/g, ' ').trim();
+  const text = speechTextFromVerbose(result).replace(/\s+/g, ' ').trim();
+  return isLikelyHallucination(text) ? '' : text;
 }
 
 export function createTranscribeHandler(openai, options = {}) {

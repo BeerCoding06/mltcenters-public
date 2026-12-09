@@ -10,7 +10,7 @@ import { useAssessment } from '@/hooks/useAssessment';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { useWhisperVoice } from '@/hooks/useWhisperVoice';
 import { ASSESSMENT_SCENARIOS } from '@/constants/assessmentScenarios';
-import { shouldIgnoreTranscript } from '@/lib/speechTranscript';
+import { looksLikeEcho, shouldIgnoreTranscript } from '@/lib/speechTranscript';
 import type { AvatarState, AssessmentResult } from '@/types/assessment';
 
 const ASSESSMENT_STORAGE_KEY = 'mlt-assessment-result';
@@ -93,6 +93,8 @@ export default function EnglishAssessmentPage() {
     scenarioId,
     selectScenario,
   } = useAssessment(handleComplete);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const startListeningRef = useRef<() => Promise<boolean> | boolean>(() => false);
   const cancelListeningRef = useRef<() => Promise<void>>(async () => undefined);
@@ -185,11 +187,19 @@ export default function EnglishAssessmentPage() {
   const onUtterance = useCallback(
     (text: string) => {
       if (!conversationStartedRef.current || !voiceModeRef.current) return;
-      if (shouldIgnoreTranscript(text) || busyRef.current) return;
+      if (busyRef.current) return;
+      const lastAssistant =
+        [...messagesRef.current].reverse().find((m) => m.role === 'assistant')?.content || '';
+      if (shouldIgnoreTranscript(text) || looksLikeEcho(text, lastAssistant)) {
+        // Noise or the tutor's own voice: don't send, just keep listening
+        setInput('');
+        scheduleListen(400);
+        return;
+      }
       setInput(text);
       void handleSend(text);
     },
-    [handleSend, setInput]
+    [handleSend, setInput, scheduleListen]
   );
 
   const {

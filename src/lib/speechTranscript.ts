@@ -122,6 +122,18 @@ export function looksIncompleteUtterance(text: string): boolean {
   return false;
 }
 
+/**
+ * True when the mic most likely picked up the tutor's own voice from the speakers:
+ * nearly every word of the transcript appears in the last AI reply.
+ */
+export function looksLikeEcho(transcript: string, lastAssistant: string): boolean {
+  const heard = tokenizeTranscript(transcript);
+  if (heard.length < 3 || !lastAssistant) return false;
+  const said = new Set(tokenizeTranscript(lastAssistant));
+  const overlap = heard.filter((w) => said.has(w)).length / heard.length;
+  return overlap >= 0.8;
+}
+
 export function isSendableTranscript(text: string): boolean {
   return !shouldIgnoreTranscript(text) && !looksIncompleteUtterance(text);
 }

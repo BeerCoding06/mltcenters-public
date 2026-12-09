@@ -30,8 +30,16 @@ function pickMimeType(): string {
   return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || '';
 }
 
+/** Listen to the room this long before detecting speech, to learn the noise floor */
+const CALIBRATE_MS = 350;
+/** Speech must be this many times louder than the room noise */
+const NOISE_FLOOR_FACTOR = 3;
+const MAX_DYNAMIC_THRESHOLD = 0.08;
+
 /**
  * MediaRecorder + WebAudio VAD → Whisper (/api/transcribe) as raw audio body.
+ * Only sends audio with enough real voiced time: a click or cough followed by
+ * silence is dropped instead of being sent to Whisper, which invents text for noise.
  */
 export function useWhisperVoice({
   onUtterance,
@@ -61,6 +69,12 @@ export function useWhisperVoice({
   const speechStartedAtRef = useRef<number | null>(null);
   const lastLoudAtRef = useRef<number>(0);
   const listeningStartedAtRef = useRef<number>(0);
+  /** Total time the level was above threshold (not wall time since first loud frame) */
+  const voicedMsRef = useRef(0);
+  const lastFrameAtRef = useRef(0);
+  const noiseSumRef = useRef(0);
+  const noiseFramesRef = useRef(0);
+  const thresholdRef = useRef(silenceThreshold);
   const stoppingRef = useRef(false);
   const mutedRef = useRef(false);
   const mountedRef = useRef(true);
@@ -244,33 +258,64 @@ export function useWhisperVoice({
     }
     const rms = Math.sqrt(sum / data.length);
     const now = performance.now();
+    const dt = Math.min(100, Math.max(0, now - (lastFrameAtRef.current || now)));
+    lastFrameAtRef.current = now;
+    const elapsed = now - listeningStartedAtRef.current;
 
-    if (rms >= silenceThreshold) {
+    if (elapsed < CALIBRATE_MS) {
+      noiseSumRef.current += rms;
+      noiseFramesRef.current += 1;
       lastLoudAtRef.current = now;
+      rafRef.current = requestAnimationFrame(monitorLevels);
+      return;
+    }
+    if (noiseFramesRef.current > 0) {
+      const floor = noiseSumRef.current / noiseFramesRef.current;
+      thresholdRef.current = Math.max(
+        silenceThreshold,
+        Math.min(MAX_DYNAMIC_THRESHOLD, floor * NOISE_FLOOR_FACTOR)
+      );
+      noiseFramesRef.current = 0;
+    }
+
+    if (rms >= thresholdRef.current) {
+      lastLoudAtRef.current = now;
+      voicedMsRef.current += dt;
       if (speechStartedAtRef.current == null) {
         speechStartedAtRef.current = now;
         onPreviewRef.current?.('…');
       }
     }
 
-    const spokenFor =
-      speechStartedAtRef.current != null ? now - speechStartedAtRef.current : 0;
     const silentFor = now - lastLoudAtRef.current;
-    const elapsed = now - listeningStartedAtRef.current;
+
+    if (
+      speechStartedAtRef.current != null &&
+      silentFor >= silenceMs &&
+      voicedMsRef.current < minSpeechMs
+    ) {
+      // Just a blip (click, cough, speaker echo): forget it and keep listening
+      speechStartedAtRef.current = null;
+      voicedMsRef.current = 0;
+      onPreviewRef.current?.('');
+    }
 
     const shouldCutForSilence =
       speechStartedAtRef.current != null &&
-      spokenFor >= minSpeechMs &&
+      voicedMsRef.current >= minSpeechMs &&
       silentFor >= silenceMs;
 
-    const shouldCutForMax = elapsed >= maxUtteranceMs && speechStartedAtRef.current != null;
+    const shouldCutForMax =
+      elapsed >= maxUtteranceMs &&
+      speechStartedAtRef.current != null &&
+      voicedMsRef.current >= minSpeechMs;
 
     if (shouldCutForSilence || shouldCutForMax) {
       void stopRef.current();
       return;
     }
 
-    if (speechStartedAtRef.current == null && elapsed >= maxUtteranceMs) {
+    if (elapsed >= maxUtteranceMs && !shouldCutForMax) {
       void stopRecorder().then(() => setPhaseSafe('idle'));
       return;
     }
@@ -292,6 +337,11 @@ export function useWhisperVoice({
     if (mountedRef.current) setError(null);
     mutedRef.current = false;
     speechStartedAtRef.current = null;
+    voicedMsRef.current = 0;
+    lastFrameAtRef.current = 0;
+    noiseSumRef.current = 0;
+    noiseFramesRef.current = 0;
+    thresholdRef.current = silenceThreshold;
     lastLoudAtRef.current = performance.now();
     listeningStartedAtRef.current = performance.now();
     chunksRef.current = [];
