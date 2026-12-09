@@ -20,6 +20,20 @@ const XP_PER_ANSWER = 20;
 const COMBO_MULTIPLIER = 1.2;
 const BADGES = ['First Response', '5 Answers Completed', 'Advanced Vocabulary Used', 'Confident Speaker'] as const;
 
+const SCORE_KEYS = ['grammar', 'vocabulary', 'fluency', 'coherence'] as const;
+
+/** Only accept 4 finite numbers 0–100; anything else counts as "no score" for this turn. */
+function sanitizeScores(raw: unknown): Scores | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {} as Scores;
+  for (const k of SCORE_KEYS) {
+    const n = Number((raw as Record<string, unknown>)[k]);
+    if (!Number.isFinite(n)) return null;
+    out[k] = Math.max(0, Math.min(100, Math.round(n)));
+  }
+  return out;
+}
+
 function getLevel(avg: number): 'Beginner' | 'Intermediate' | 'Advanced' {
   if (avg >= 80) return 'Advanced';
   if (avg >= 60) return 'Intermediate';
@@ -178,6 +192,7 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
     track(ANALYTICS_EVENTS.CHAT_MESSAGE_SENT);
 
     const historyForApi = buildOutgoingMessages(messagesRef.current, trimmed);
+    const userTurnsBefore = messagesRef.current.filter((m) => m.role === 'user').length;
     const alts = filterSpeechAlternatives(
       speechContext?.raw || trimmed,
       speechContext?.alternatives || []
@@ -221,7 +236,7 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
       }
       lastAssistantReplyRef.current = reply;
 
-      const scores = data.scores;
+      const scores = sanitizeScores(data.scores);
       const level = data.level || null;
 
       logClientAssessDebug('final response', reply);
@@ -256,9 +271,12 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
       }
       const nextScores = scores ? [...scoresHistory, scores] : scoresHistory;
       const nextCount = scores ? answerCount + 1 : answerCount;
-      setProgress(Math.min((historyForApi.length / 2) / maxTurns, 1));
-      const turnsSoFar = historyForApi.filter((m) => m.role === 'user').length;
-      if (turnsSoFar >= maxTurns || /goodbye|well done|great job|see you/i.test(reply)) {
+      // Count turns from the full conversation (the API history is trimmed to the last 10
+      // messages, which capped progress at 83% and meant the session never finished).
+      const turnsSoFar = userTurnsBefore + 1;
+      setProgress(Math.min(turnsSoFar / maxTurns, 1));
+      // End only on turn count: phrases like "Great job!" are normal mid-chat praise.
+      if (turnsSoFar >= maxTurns) {
         const result = buildResult(nextScores, xp + addedXP, nextCount);
         track(ANALYTICS_EVENTS.ASSESSMENT_COMPLETED, {
           level: result.level,
@@ -300,6 +318,10 @@ export function useAssessment(onComplete: (result: AssessmentResult) => void) {
   }, [answerCount, scoresHistory, xp, maxTurns, onComplete, scenarioId, isThinking, appendLocalAssistant]);
 
   const completeWithCurrent = useCallback(() => {
+    // A reply still in flight must not finish the session a second time
+    abortRef.current?.abort();
+    abortRef.current = null;
+    inFlightKeyRef.current = null;
     const result = buildResult(scoresHistory, xp, answerCount);
     track(ANALYTICS_EVENTS.ASSESSMENT_COMPLETED, {
       level: result.level,

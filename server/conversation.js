@@ -356,6 +356,20 @@ function salvageReply(text) {
   return null;
 }
 
+const SCORE_KEYS = ['grammar', 'vocabulary', 'fluency', 'coherence'];
+
+/** Scores must be 4 numbers 0–100, otherwise null (bad values used to skew the average / show NaN). */
+export function sanitizeScores(scores) {
+  if (!scores || typeof scores !== 'object') return null;
+  const out = {};
+  for (const k of SCORE_KEYS) {
+    const n = Number(scores[k]);
+    if (!Number.isFinite(n)) return null;
+    out[k] = Math.max(0, Math.min(100, Math.round(n)));
+  }
+  return out;
+}
+
 /** @param {string} content */
 export function parseAssessResponse(content) {
   const trimmed = (content || '')
@@ -368,7 +382,7 @@ export function parseAssessResponse(content) {
   if (parsed && 'reply' in parsed) {
     return {
       reply: typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim() : CONTINUE_PROMPT,
-      scores: parsed.scores && typeof parsed.scores === 'object' ? parsed.scores : null,
+      scores: sanitizeScores(parsed.scores),
       level: typeof parsed.level === 'string' ? parsed.level : null,
     };
   }

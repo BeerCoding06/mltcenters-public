@@ -95,7 +95,24 @@ export default function EnglishAssessmentPage() {
   } = useAssessment(handleComplete);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const inputRef = useRef(input);
+  inputRef.current = input;
+  const lastPreviewRef = useRef('');
 
+  /** Voice preview may only replace text it wrote itself — never what the user is typing. */
+  const handlePreview = useCallback(
+    (text: string) => {
+      const current = inputRef.current;
+      if (current !== '' && current !== lastPreviewRef.current) return;
+      const next = text === '…' ? '' : text;
+      lastPreviewRef.current = next;
+      setInput(next);
+    },
+    [setInput]
+  );
+
+  /** True while a tutor reply is being spoken (busy, but interruptible by a typed send) */
+  const speakingRef = useRef(false);
   const startListeningRef = useRef<() => Promise<boolean> | boolean>(() => false);
   const cancelListeningRef = useRef<() => Promise<void>>(async () => undefined);
 
@@ -137,10 +154,12 @@ export default function EnglishAssessmentPage() {
   const speakReply = useCallback(
     (text: string, messageId?: string, thenListen = false) => {
       busyRef.current = true;
+      speakingRef.current = true;
       clearListenTimer();
       if (messageId) setSpeakingMessageId(messageId);
       speak(text, () => {
         setSpeakingMessageId(null);
+        speakingRef.current = false;
         busyRef.current = false;
         if (thenListen && voiceModeRef.current && mountedRef.current) {
           scheduleListen(750);
@@ -153,13 +172,18 @@ export default function EnglishAssessmentPage() {
   const handleSend = useCallback(
     async (textOverride?: string) => {
       const text = (textOverride ?? input).trim();
-      if (!text || busyRef.current) return;
+      if (!text || isThinking) return;
+      // Busy only because the tutor is talking → cut the speech and send (used to drop the message)
+      if (busyRef.current && !speakingRef.current) return;
+      stop(); // stop() cancels the pending onEnd, so clear the speaking state here
+      speakingRef.current = false;
+      setSpeakingMessageId(null);
 
       busyRef.current = true;
       clearListenTimer();
       await cancelListeningRef.current?.();
       unlockAudio();
-      stop();
+      lastPreviewRef.current = '';
 
       const out = await sendToAPI(text);
       if (!mountedRef.current) {
@@ -181,7 +205,7 @@ export default function EnglishAssessmentPage() {
         if (voiceModeRef.current) scheduleListen(400);
       }
     },
-    [input, sendToAPI, speakReply, stop, unlockAudio, clearListenTimer, scheduleListen, recordFailure, recordSuccess]
+    [input, isThinking, sendToAPI, speakReply, stop, unlockAudio, clearListenTimer, scheduleListen, recordFailure, recordSuccess]
   );
 
   const onUtterance = useCallback(
@@ -212,7 +236,7 @@ export default function EnglishAssessmentPage() {
     cancel: cancelListening,
   } = useWhisperVoice({
     onUtterance,
-    onPreview: setInput,
+    onPreview: handlePreview,
     onNoSpeech: () => {
       if (!voiceModeRef.current || !conversationStartedRef.current || busyRef.current) return;
       scheduleListen(500);
@@ -255,16 +279,25 @@ export default function EnglishAssessmentPage() {
     (text: string) => {
       unlockAudio();
       void cancelListening();
-      speakReply(text, undefined, false);
+      speakReply(text, undefined, voiceModeRef.current);
     },
     [unlockAudio, cancelListening, speakReply]
   );
 
   const handleToggleMic = useCallback(() => {
     unlockAudio();
-    if (isListening || isTranscribing) void stopListening();
-    else void startListening();
-  }, [unlockAudio, isListening, isTranscribing, stopListening, startListening]);
+    if (isListening || isTranscribing) {
+      // Turn hands-free off too, otherwise the no-speech handler reopens the mic
+      setVoiceMode(false);
+      voiceModeRef.current = false;
+      clearListenTimer();
+      void stopListening();
+    } else {
+      setVoiceMode(true);
+      voiceModeRef.current = true;
+      void startListening();
+    }
+  }, [unlockAudio, isListening, isTranscribing, stopListening, startListening, clearListenTimer]);
 
   useEffect(() => {
     if (!conversationStarted) return;
@@ -290,7 +323,7 @@ export default function EnglishAssessmentPage() {
       ? isTranscribing
         ? t.assessmentPage.status.transcribing[lang]
         : t.assessmentPage.status.thinking[lang]
-      : audioBlocked && !isSpeaking
+      : audioBlocked && !isSpeaking && !isListening
         ? t.assessmentPage.status.audioBlocked[lang]
       : isSpeaking || speakingMessageId
         ? t.assessmentPage.status.speaking[lang]

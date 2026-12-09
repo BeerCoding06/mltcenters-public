@@ -80,6 +80,10 @@ export function useWhisperVoice({
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   const stopRef = useRef<() => Promise<void>>(async () => undefined);
+  /** True while getUserMedia is pending, so a second start() can't open a second mic */
+  const startingRef = useRef(false);
+  /** Bumped by cancel(); a start() that was waiting on the mic prompt checks it afterwards */
+  const cancelGenRef = useRef(0);
 
   useEffect(() => {
     onUtteranceRef.current = onUtterance;
@@ -305,9 +309,10 @@ export function useWhisperVoice({
       voicedMsRef.current >= minSpeechMs &&
       silentFor >= silenceMs;
 
+    // Length cap counts from when the user started talking, not from when the mic opened
     const shouldCutForMax =
-      elapsed >= maxUtteranceMs &&
       speechStartedAtRef.current != null &&
+      now - speechStartedAtRef.current >= maxUtteranceMs &&
       voicedMsRef.current >= minSpeechMs;
 
     if (shouldCutForSilence || shouldCutForMax) {
@@ -315,8 +320,12 @@ export function useWhisperVoice({
       return;
     }
 
-    if (elapsed >= maxUtteranceMs && !shouldCutForMax) {
-      void stopRecorder().then(() => setPhaseSafe('idle'));
+    // Nobody spoke for a while: close this recording and let the page decide to listen again
+    if (speechStartedAtRef.current == null && elapsed >= maxUtteranceMs) {
+      void stopRecorder().then(() => {
+        setPhaseSafe('idle');
+        if (!mutedRef.current) onNoSpeechRef.current?.();
+      });
       return;
     }
 
@@ -331,8 +340,10 @@ export function useWhisperVoice({
   ]);
 
   const start = useCallback(async () => {
-    if (!supported || stoppingRef.current) return false;
+    if (!supported || stoppingRef.current || startingRef.current) return false;
     if (phaseRef.current === 'listening' || phaseRef.current === 'transcribing') return false;
+    startingRef.current = true;
+    const myGen = cancelGenRef.current;
 
     if (mountedRef.current) setError(null);
     mutedRef.current = false;
@@ -354,8 +365,10 @@ export function useWhisperVoice({
           autoGainControl: true,
         },
       });
-      if (!mountedRef.current) {
+      // Unmounted or cancelled (e.g. user typed and sent) while the permission prompt was open
+      if (!mountedRef.current || cancelGenRef.current !== myGen) {
         stream.getTracks().forEach((t) => t.stop());
+        startingRef.current = false;
         return false;
       }
       streamRef.current = stream;
@@ -382,11 +395,13 @@ export function useWhisperVoice({
         analyserRef.current = analyser;
       }
 
+      startingRef.current = false;
       setPhaseSafe('listening');
       track(ANALYTICS_EVENTS.SPEECH_STARTED, { engine: 'whisper' });
       rafRef.current = requestAnimationFrame(monitorLevels);
       return true;
     } catch (e) {
+      startingRef.current = false;
       stopTracks();
       cleanupAudioGraph();
       setPhaseSafe('idle');
@@ -399,6 +414,7 @@ export function useWhisperVoice({
   }, [cleanupAudioGraph, monitorLevels, setPhaseSafe, stopTracks, supported]);
 
   const cancel = useCallback(async () => {
+    cancelGenRef.current += 1;
     mutedRef.current = true;
     stoppingRef.current = true;
     abortRef.current?.abort();

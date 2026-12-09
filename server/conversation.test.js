@@ -245,3 +245,18 @@ describe('repeated prompts / context', () => {
     expect(apiMessages[0].content).toContain('Never change the topic unexpectedly');
   });
 });
+
+describe('sanitizeScores', () => {
+  it('clamps and rounds valid scores', async () => {
+    const { sanitizeScores } = await import('./conversation.js');
+    expect(sanitizeScores({ grammar: '85', vocabulary: 120, fluency: -3, coherence: 70.6 })).toEqual({
+      grammar: 85, vocabulary: 100, fluency: 0, coherence: 71,
+    });
+  });
+  it('rejects missing or non-numeric scores', async () => {
+    const { sanitizeScores } = await import('./conversation.js');
+    expect(sanitizeScores({ grammar: 80, vocabulary: 'good', fluency: 70, coherence: 70 })).toBeNull();
+    expect(sanitizeScores({ grammar: 80 })).toBeNull();
+    expect(sanitizeScores(null)).toBeNull();
+  });
+});

@@ -268,7 +268,7 @@ const $=id=>document.getElementById(id);
 const parse=t=>t.split(/\r?\n/).map(l=>{const i=l.search(/\s*(=|\t|\|)\s*/);if(i<1)return null;const w=l.slice(0,i).trim();const m=l.slice(i).replace(/^\s*(=|\t|\|)\s*/,'').trim();return w&&m?{w,m}:null}).filter(Boolean);
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
-let S={coins:0,best:0,played:0,missed:{},words:null,sfx:true,say:false,lvl:1};
+let S={coins:0,best:0,played:0,missed:{},words:null,sfx:true,music:true,say:false,lvl:1};
 try{const s=JSON.parse(localStorage.getItem('wordbite.v1')||'null');if(s)S={...S,...s}}catch(e){}
 const words=()=>{const l=parse(S.words||DEF);return l.length>=2?l:parse(DEF)};
 
@@ -317,6 +317,64 @@ return`<svg viewBox="0 0 100 140"><ellipse cx="52" cy="137" rx="30" ry="4" fill=
 /* ---------- sound & voice ---------- */
 let ac=null,tts=null;
 function beep(f,d,type='square',v=.08,slide=0){if(!S.sfx)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+/* ---------- background music ----------
+   "Dracula's castle" pipe-organ loop, synthesized live with WebAudio — no audio files
+   or recordings. Intro quotes the opening of Bach's Toccata and Fugue in D minor
+   (public domain); the rest is an original D-minor loop. Tempo rises with score. */
+const MUS={on:false,next:0,step:0,timer:0,gain:null,bpm:96,noise:null,verb:null};
+// Toccata opening (public domain): [midi, eighths]; 0 = rest
+const INTRO=[[81,1],[79,1],[81,4],[0,2],[79,1],[77,1],[76,1],[74,1],[73,2],[74,6],[0,2],
+  [69,1],[67,1],[69,4],[0,2],[65,2],[64,2],[62,2],[61,2],[62,8],[0,4]];
+const PROG=[[50,53,57],[46,50,53],[43,46,50],[45,49,52]]; // Dm  Bb  Gm  A
+const LEAD=[74,0,0,77,76,74, 73,0,0,74,0,69, 70,0,0,74,72,70, 69,0,0,73,0,76,
+            74,0,77,0,81,0, 79,0,77,76,74,0, 70,0,74,0,77,79, 76,0,73,0,69,0];
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function mBus(){if(MUS.verb)return MUS.verb;
+  // tiny "stone hall" echo: two feedback delays → feels like a castle
+  const inp=ac.createGain(),d1=ac.createDelay(1),d2=ac.createDelay(1),f1=ac.createGain(),f2=ac.createGain(),lp=ac.createBiquadFilter(),wet=ac.createGain();
+  d1.delayTime.value=.19;d2.delayTime.value=.31;f1.gain.value=.38;f2.gain.value=.3;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.45;
+  inp.connect(d1);d1.connect(f1).connect(d1);inp.connect(d2);d2.connect(f2).connect(d2);d1.connect(lp);d2.connect(lp);lp.connect(wet);
+  inp.connect(MUS.gain);wet.connect(MUS.gain);MUS.verb=inp;return inp}
+// pipe-organ voice: stacked drawbars (8' 4' 2-2/3') with slow vibrato
+function mOrgan(t,m,d,v){const out=ac.createGain(),lp=ac.createBiquadFilter(),vib=ac.createOscillator(),vg=ac.createGain();
+  lp.type='lowpass';lp.frequency.value=2600;vib.frequency.value=5.2;vg.gain.value=2.2;vib.connect(vg);
+  [[1,'sawtooth',.5],[2,'square',.22],[3,'sine',.18],[.5,'sine',.25]].forEach(([mul,type,lv])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=mtof(m)*mul;vg.connect(o.frequency);g.gain.value=lv;o.connect(g).connect(out);o.start(t);o.stop(t+d+.12)});
+  out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+.03);out.gain.setValueAtTime(v,t+Math.max(.04,d-.05));out.gain.exponentialRampToValueAtTime(.0001,t+d+.1);
+  vib.start(t);vib.stop(t+d+.12);out.connect(lp).connect(mBus())}
+function mBell(t,m,v){const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();o.type='sine';o2.type='sine';o.frequency.value=mtof(m);o2.frequency.value=mtof(m)*2.76;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);o.connect(g);o2.connect(g);g.connect(mBus());o.start(t);o2.start(t);o.stop(t+2.5);o2.stop(t+2.5)}
+function mHit(t,v){if(!MUS.noise){const b=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MUS.noise=b}
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=MUS.noise;f.type='lowpass';f.frequency.value=140;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.28);n.connect(f).connect(g).connect(MUS.gain);n.start(t);n.stop(t+.3)}
+let introI=0;
+function mSched(){
+  if(!MUS.on||!ac)return;
+  const e=60/MUS.bpm/2; // eighth note
+  while(MUS.next<ac.currentTime+.25){
+    const t=MUS.next;
+    if(introI<INTRO.length){ // Toccata opening, played once per start, with a low pedal D under it
+      const [m,len]=INTRO[introI++];if(m)mOrgan(t,m,e*len*.95,.16);
+      if(introI===3||introI===14)mOrgan(t,38,e*8,.14);
+      MUS.next+=e*len;continue;
+    }
+    // creepy 3/4 waltz loop: 6 eighths per bar, 4 bars per chord cycle, lead every other cycle
+    const s=MUS.step%24,bar=Math.floor(s/6),b=s%6,ch=PROG[bar],cycle=Math.floor(MUS.step/24);
+    if(b===0){mOrgan(t,ch[0]-12,e*5.5,.15);mHit(t,.35);if(bar===0&&cycle%2===0)mBell(t,74,.05)}
+    if(b===2||b===4)mOrgan(t,ch[1+(b===4?1:0)],e*1.6,.07);
+    if(cycle%2===1&&LEAD[(s+24*((cycle>>1)%2))%48])mOrgan(t,LEAD[(s+24*((cycle>>1)%2))%48],e*1.8,.11);
+    MUS.next+=e;MUS.step++;
+  }
+}
+function musicStart(){
+  if(!S.music||MUS.on)return;
+  try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();
+    MUS.gain=ac.createGain();MUS.gain.gain.setValueAtTime(0,ac.currentTime);MUS.gain.gain.linearRampToValueAtTime(.24,ac.currentTime+.8);MUS.gain.connect(ac.destination);
+    MUS.on=true;MUS.step=0;introI=0;MUS.verb=null;MUS.next=ac.currentTime+.06;mSched();MUS.timer=setInterval(mSched,60)}catch(e){MUS.on=false}
+}
+function musicStop(){
+  if(!MUS.on)return;MUS.on=false;clearInterval(MUS.timer);const g=MUS.gain;MUS.gain=null;
+  try{const n=ac.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+.35);setTimeout(()=>g.disconnect(),500)}catch(e){}
+}
 function say(t){if(!S.say)return;if(tts)tts.speak(t,{language:'en'}).catch(()=>fb(t));else fb(t)}
 function fb(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 
@@ -328,14 +386,14 @@ function save(){try{localStorage.setItem('wordbite.v1',JSON.stringify(S))}catch(
 const show=id=>{for(const s of['load','title','game'])$(s).hidden=s!==id};
 let theme=-1;
 function setTheme(k){if(k===theme)return;theme=k;$('gbg').innerHTML=bgSVG(k)}
-function title(){show('title');$('tbg').innerHTML=bgSVG(0);$('tHero').innerHTML=heroSVG(0);$('tZom').innerHTML=zomSVG(0)}
+function title(){musicStop();show('title');$('tbg').innerHTML=bgSVG(0);$('tHero').innerHTML=heroSVG(0);$('tZom').innerHTML=zomSVG(0)}
 
 const LV=[{base:14,min:8},{base:10,min:6},{base:7,min:4}];
 const G={score:0,skips:3,cur:null,opts:[],dur:5,t0:0,el:0,raf:0,lock:true,mode:'ready',last:null,paused:false,wp:0};
 const btn=[$('a0'),$('a1')];
 function ready(){
   Object.assign(G,{score:0,skips:3,cur:null,lock:true,mode:'ready',wp:0,paused:false});
-  show('game');setTheme(0);$('hero').className='actor';$('hero').innerHTML=heroSVG(0);
+  show('game');musicStart();setTheme(0);$('hero').className='actor';$('hero').innerHTML=heroSVG(0);
   const z=$('zom');z.className='actor';z.style.left='62%';z.innerHTML=zomSVG(0);
   $('ask').textContent='คำนี้แปลว่าอะไร ?';$('wd').textContent='Ready';$('timer').style.visibility='hidden';
   btn[0].textContent='ยอมแพ้';btn[1].textContent='พร้อม';btn.forEach(b=>b.className='big');hud();
@@ -345,7 +403,7 @@ function next(){
   const L=words();let c;do{c=L[Math.random()*L.length|0]}while(L.length>1&&G.last&&c.w===G.last.w);
   const others=L.filter(x=>x.m!==c.m);const wr=others[Math.random()*others.length|0]||{m:'—'};
   G.cur=c;G.last=c;G.opts=shuf([c.m,wr.m]);G.mode='play';G.lock=false;
-  const lv=LV[S.lvl];G.dur=Math.max(lv.min,lv.base-G.score*.08);
+  const lv=LV[S.lvl];G.dur=Math.max(lv.min,lv.base-G.score*.08);MUS.bpm=96+Math.min(40,G.score*2);
   setTheme(Math.floor(G.score/5)%3);
   const wp=Math.min(2,Math.floor(G.score/5));if(wp!==G.wp||!$('hero').firstChild){G.wp=wp;$('hero').innerHTML=heroSVG(wp)}
   const z=$('zom');z.className='actor';z.style.left='100%';z.innerHTML=zomSVG(Math.random()*ZV.length|0);
@@ -378,7 +436,7 @@ function win(i){
   setTimeout(next,700);
 }
 function lose(i){
-  G.mode='over';G.lock=true;if(i>=0)btn[i].classList.add('bad');
+  G.mode='over';G.lock=true;musicStop();if(i>=0)btn[i].classList.add('bad');
   const z=$('zom');z.classList.add('lunge');z.style.left='22%';beep(120,.5,'sawtooth',.09,50);
   setTimeout(()=>{$('hero').classList.add('down');$('flash').style.opacity=.55},300);
   setTimeout(()=>{$('flash').style.opacity=0},650);
@@ -397,12 +455,12 @@ function over(c,nb){
 let back=null;
 function open(html,after){$('panel').innerHTML=html;$('dim').hidden=false;back=after||null;const f=$('panel').querySelector('button');if(f)f.focus()}
 function closeP(){$('dim').hidden=true;if(!$('game').hidden&&G.mode!=='play'&&G.mode!=='ready')title()}
-function pauseP(){G.paused=true;G.el+=performance.now()-G.t0;open(`<h3>หยุดเกม</h3><div class="row"><button class="big go" id="resume" type="button">ต่อ</button></div><div class="row"><button class="big sm" id="quit" type="button">ออกไปหน้าแรก</button></div>`)}
-function resume(){$('dim').hidden=true;G.paused=false;G.t0=performance.now();G.raf=requestAnimationFrame(loop)}
+function pauseP(){G.paused=true;musicStop();G.el+=performance.now()-G.t0;open(`<h3>หยุดเกม</h3><div class="row"><button class="big go" id="resume" type="button">ต่อ</button></div><div class="row"><button class="big sm" id="quit" type="button">ออกไปหน้าแรก</button></div>`)}
+function resume(){$('dim').hidden=true;G.paused=false;musicStart();G.t0=performance.now();G.raf=requestAnimationFrame(loop)}
 function wordsP(){const L=words();open(`<h3>รายการคำศัพท์</h3><p class="note">บรรทัดละคำ: <b>คำศัพท์ = ความหมาย</b> (มีอยู่ ${L.length} คำ)</p><textarea id="wt" spellcheck="false" aria-label="รายการคำศัพท์"></textarea><p class="note" id="wmsg"></p><div class="row"><button class="big sm" id="wsave" type="button">บันทึก</button><button class="big sm" id="wreset" type="button">ใช้ชุดเริ่มต้น</button><button class="big sm" id="wclose" type="button">ปิด</button></div>`);$('wt').value=L.map(x=>x.w+' = '+x.m).join('\n')}
 function statsP(){const top=Object.entries(S.missed).sort((a,b)=>b[1]-a[1]).slice(0,10);const L=words();open(`<h3>สถิติ</h3><div class="row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="slab"><span>BEST</span><b>${S.best}</b></div><div class="slab"><span>เหรียญ</span><b>${S.coins}</b></div><div class="slab"><span>เล่นแล้ว</span><b>${S.played}</b></div></div><p class="note">${top.length?'คำที่พลาดบ่อย ลองทบทวนก่อนเล่นรอบหน้า':'ยังไม่มีคำที่พลาด'}</p><ul class="list" id="ml"></ul><div class="row"><button class="big sm" id="wclose" type="button">ปิด</button></div>`);
   $('ml').append(...top.map(([w,n])=>{const li=document.createElement('li');const d=document.createElement('div');const b=document.createElement('b');b.textContent=w;const m=(L.find(x=>x.w===w)||{}).m||'';d.append(b,document.createTextNode(' '+m));const i=document.createElement('i');i.textContent=n+' ครั้ง';li.append(d,i);return li}))}
-function setP(){const lv=['ง่าย','ปกติ','ยาก'];open(`<h3>ตั้งค่า</h3><div class="tog">เสียงเอฟเฟกต์<div class="seg"><button data-s="sfx" data-v="1" aria-pressed="${S.sfx}">เปิด</button><button data-s="sfx" data-v="0" aria-pressed="${!S.sfx}">ปิด</button></div></div><div class="tog">อ่านออกเสียงคำ<div class="seg"><button data-s="say" data-v="1" aria-pressed="${S.say}">เปิด</button><button data-s="say" data-v="0" aria-pressed="${!S.say}">ปิด</button></div></div><div class="tog">ความเร็วซอมบี้<div class="seg">${lv.map((n,i)=>`<button data-s="lvl" data-v="${i}" aria-pressed="${S.lvl===i}">${n}</button>`).join('')}</div></div><div class="row"><button class="big sm" id="wclose" type="button">ปิด</button></div>`)}
+function setP(){const lv=['ง่าย','ปกติ','ยาก'];open(`<h3>ตั้งค่า</h3><div class="tog">เสียงเอฟเฟกต์<div class="seg"><button data-s="sfx" data-v="1" aria-pressed="${S.sfx}">เปิด</button><button data-s="sfx" data-v="0" aria-pressed="${!S.sfx}">ปิด</button></div></div><div class="tog">เพลงประกอบ<div class="seg"><button data-s="music" data-v="1" aria-pressed="${S.music}">เปิด</button><button data-s="music" data-v="0" aria-pressed="${!S.music}">ปิด</button></div></div><div class="tog">อ่านออกเสียงคำ<div class="seg"><button data-s="say" data-v="1" aria-pressed="${S.say}">เปิด</button><button data-s="say" data-v="0" aria-pressed="${!S.say}">ปิด</button></div></div><div class="tog">ความเร็วซอมบี้<div class="seg">${lv.map((n,i)=>`<button data-s="lvl" data-v="${i}" aria-pressed="${S.lvl===i}">${n}</button>`).join('')}</div></div><div class="row"><button class="big sm" id="wclose" type="button">ปิด</button></div>`)}
 
 /* ---------- events ---------- */
 btn.forEach((b,i)=>b.addEventListener('click',()=>pick(i)));
@@ -410,11 +468,11 @@ $('start').addEventListener('click',()=>{beep(660,.1);ready()});
 $('skip').addEventListener('click',()=>{if(G.mode!=='play'||G.lock||G.skips<=0)return;G.skips--;cancelAnimationFrame(G.raf);beep(440,.08,'triangle');next()});
 $('pause').addEventListener('click',()=>{if(G.mode==='play'&&!G.lock&&!G.paused)pauseP()});
 document.addEventListener('keydown',e=>{if(!$('dim').hidden||$('game').hidden)return;if(e.key==='ArrowLeft'||e.key==='1')pick(0);if(e.key==='ArrowRight'||e.key==='2')pick(1)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.mode==='play'&&!G.lock&&!G.paused)pauseP()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.mode==='play'&&!G.lock&&!G.paused)pauseP();else if(document.hidden)musicStop();else if(!$('game').hidden&&G.mode==='ready')musicStart()});
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const o=t.dataset.open;if(o){({words:wordsP,stats:statsP,settings:setP})[o]();return}
-  if(t.dataset.s){const k=t.dataset.s,v=+t.dataset.v;S[k]=k==='lvl'?v:!!v;save();setP();return}
+  if(t.dataset.s){const k=t.dataset.s,v=+t.dataset.v;S[k]=k==='lvl'?v:!!v;save();if(k==='music'){if(!S.music)musicStop();else if(!$('game').hidden&&!G.paused&&(G.mode==='play'||G.mode==='ready'))musicStart()}setP();return}
   switch(t.id){
     case'replay':$('dim').hidden=true;ready();break;
     case'home':$('dim').hidden=true;title();break;

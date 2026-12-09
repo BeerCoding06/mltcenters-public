@@ -340,6 +340,15 @@ app.post('/api/assess', async (req, res) => {
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'Body must include messages array.' });
   }
+  // Cap what one request can push into the prompt (each message is also echoed in the system prompt)
+  const MAX_MESSAGES = 40;
+  const MAX_CHARS = 1000;
+  if (
+    messages.length > MAX_MESSAGES ||
+    messages.some((m) => typeof m?.content !== 'string' || m.content.length > MAX_CHARS)
+  ) {
+    return res.status(413).json({ error: 'Message too long.', code: 'too_long' });
+  }
 
   try {
     const { apiMessages, history, latestUser } = buildAssessApiMessages({
