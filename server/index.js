@@ -25,6 +25,7 @@ import {
 import { classifyAiError, AI_ERROR_TEXT } from './ai-errors.js';
 import { defaultFallbackModel, withModelFallback } from './ai-model.js';
 import { createTranscribeHandler } from './transcribe.js';
+import { createTtsHandler, resolveTtsConfig } from './tts.js';
 import { isPhpMailerReady, sendViaPhpMailer } from './php-mailer.js';
 import {
   buildAssessApiMessages,
@@ -133,7 +134,7 @@ const openai = AI_API_KEY
   : null;
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, ai: Boolean(openai) });
+  res.json({ ok: true, ai: Boolean(openai), tts: Boolean(openai) && TTS_CONFIG.enabled });
 });
 
 // Whisper audio: prefer raw binary body (mobile-friendly). JSON base64 still accepted as fallback.
@@ -149,6 +150,9 @@ app.post(
   createTranscribeHandler(openai)
 );
 app.use(express.json({ limit: '256kb' }));
+
+const TTS_CONFIG = resolveTtsConfig(AI_BASE_URL);
+app.post('/api/tts', createTtsHandler(openai, TTS_CONFIG));
 app.use('/api/analytics', createAnalyticsRouter());
 
 const VOCAB_ENABLED =

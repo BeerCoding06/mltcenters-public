@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANALYTICS_EVENTS } from '@/analytics/analytics-context';
 import { track } from '@/analytics/track';
+import { splitForTts } from '@/lib/tts-chunks';
 
 /** ความเร็วพูดช้า ชัด (สำหรับเด็ก) */
 const CHILD_SPEECH_RATE = 0.72;
@@ -10,6 +11,16 @@ const TTS_WATCHDOG_MIN_MS = 8_000;
 const TTS_WATCHDOG_MS_PER_CHAR = 90;
 /** Chrome drops an utterance queued in the same tick as cancel() — wait a beat */
 const CANCEL_SETTLE_MS = 60;
+
+/** Server voice is a little fast for young learners; preservesPitch keeps it natural */
+const SERVER_PLAYBACK_RATE = 0.9;
+const SERVER_TTS_FETCH_TIMEOUT_MS = 12_000;
+/** Safety net if an audio chunk never fires ended/error */
+const SERVER_CHUNK_MAX_MS = 30_000;
+/** Codes meaning server TTS will not work this session: go straight to the browser voice */
+const SERVER_TTS_OFF_CODES = new Set(['tts_disabled', 'ai_auth']);
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 
 /** No onstart within this time = the browser is not playing it */
 const TTS_START_TIMEOUT_MS = 2_500;
@@ -47,6 +58,40 @@ export function useTextToSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   /** True after the browser refused to play speech even with the default voice */
   const [audioBlocked, setAudioBlocked] = useState(false);
+  /** null = untried, false = server TTS unavailable this session */
+  const serverTtsRef = useRef<boolean | null>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const audioDoneRef = useRef<((ok: boolean) => void) | null>(null);
+
+  const getAudioEl = useCallback(() => {
+    if (typeof Audio === 'undefined') return null;
+    if (!audioElRef.current) {
+      const el = new Audio();
+      el.preload = 'auto';
+      audioElRef.current = el;
+    }
+    return audioElRef.current;
+  }, []);
+
+  const stopServerAudio = useCallback(() => {
+    const el = audioElRef.current;
+    if (el) {
+      el.onplaying = el.onended = el.onerror = null;
+      try {
+        el.pause();
+      } catch {
+        /* ignore */
+      }
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    const done = audioDoneRef.current;
+    audioDoneRef.current = null;
+    done?.(false);
+  }, []);
 
   const clearWatchdog = useCallback(() => {
     if (watchdogRef.current != null) {
@@ -85,8 +130,17 @@ export function useTextToSpeech() {
   }, [synth, clearWatchdog]);
 
   const unlockAudio = useCallback(() => {
-    if (!synth || unlockedRef.current) return;
+    if (unlockedRef.current) return;
     unlockedRef.current = true;
+    // iOS only lets an <audio> element play later if it first played inside a tap
+    const el = getAudioEl();
+    if (el && !audioUrlRef.current) {
+      el.src = SILENT_WAV;
+      el.play().catch(() => {
+        /* ignore */
+      });
+    }
+    if (!synth) return;
     const gen = genRef.current;
     try {
       const u = new SpeechSynthesisUtterance(' ');
@@ -105,12 +159,13 @@ export function useTextToSpeech() {
     } catch {
       /* ignore */
     }
-  }, [synth]);
+  }, [synth, getAudioEl]);
 
   const stop = useCallback(() => {
     clearWatchdog();
     genRef.current += 1;
     utteranceRef.current = null;
+    stopServerAudio();
     if (!synth) {
       setIsSpeaking(false);
       return;
@@ -121,9 +176,9 @@ export function useTextToSpeech() {
       /* ignore */
     }
     setIsSpeaking(false);
-  }, [synth, clearWatchdog]);
+  }, [synth, clearWatchdog, stopServerAudio]);
 
-  const speak = useCallback(
+  const speakWithBrowser = useCallback(
     (text: string, onEnd?: () => void) => {
       if (!synth) {
         onEnd?.();
@@ -243,6 +298,119 @@ export function useTextToSpeech() {
       attempt(0, hadQueue ? CANCEL_SETTLE_MS : 0);
     },
     [synth, clearWatchdog]
+  );
+
+  const fetchTtsChunk = useCallback(async (chunk: string): Promise<Blob | null> => {
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: chunk }),
+        signal: AbortSignal.timeout?.(SERVER_TTS_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 404 || SERVER_TTS_OFF_CODES.has(data?.code)) serverTtsRef.current = false;
+        return null;
+      }
+      const blob = await res.blob();
+      if (!blob.size) return null;
+      serverTtsRef.current = true;
+      return blob;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  /** Resolves true when the chunk played to the end, false if it could not play */
+  const playBlob = useCallback(
+    (blob: Blob, gen: number) =>
+      new Promise<boolean>((resolve) => {
+        const el = getAudioEl();
+        if (!el || genRef.current !== gen) return resolve(false);
+        if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+
+        let finished = false;
+        const safety = window.setTimeout(() => finish(true), SERVER_CHUNK_MAX_MS);
+        function finish(ok: boolean) {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(safety);
+          if (audioDoneRef.current === finish) audioDoneRef.current = null;
+          if (el) el.onplaying = el.onended = el.onerror = null;
+          resolve(ok);
+        }
+        audioDoneRef.current = finish;
+
+        el.onplaying = () => {
+          if (genRef.current !== gen) return;
+          setAudioBlocked(false);
+          setIsSpeaking(true);
+        };
+        el.onended = () => finish(true);
+        el.onerror = () => finish(false);
+        el.src = url;
+        el.playbackRate = SERVER_PLAYBACK_RATE;
+        el.play().catch(() => finish(false));
+      }),
+    [getAudioEl]
+  );
+
+  const speak = useCallback(
+    (text: string, onEnd?: () => void) => {
+      const t = String(text || '').trim();
+      if (!t) {
+        onEnd?.();
+        return;
+      }
+      if (serverTtsRef.current === false || typeof Audio === 'undefined') {
+        speakWithBrowser(t, onEnd);
+        return;
+      }
+
+      clearWatchdog();
+      stopServerAudio();
+      try {
+        synth?.cancel();
+      } catch {
+        /* ignore */
+      }
+      const gen = ++genRef.current;
+      const chunks = splitForTts(t);
+
+      void (async () => {
+        let next: Promise<Blob | null> | null = fetchTtsChunk(chunks[0]);
+        let startedTracking = false;
+        for (let i = 0; i < chunks.length; i++) {
+          const blob = await next;
+          if (genRef.current !== gen) return;
+          // Prefetch the next sentence while this one plays
+          next = i + 1 < chunks.length ? fetchTtsChunk(chunks[i + 1]) : null;
+          const ok = blob ? await playBlob(blob, gen) : false;
+          if (genRef.current !== gen) return;
+          if (!ok) {
+            // Server voice failed: say the rest with the browser voice
+            speakWithBrowser(chunks.slice(i).join(' '), onEnd);
+            return;
+          }
+          if (!startedTracking) {
+            startedTracking = true;
+            track(ANALYTICS_EVENTS.TTS_STARTED);
+          }
+        }
+        if (genRef.current !== gen) return;
+        if (audioUrlRef.current) {
+          URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = null;
+        }
+        track(ANALYTICS_EVENTS.TTS_COMPLETED);
+        setIsSpeaking(false);
+        onEnd?.();
+      })();
+    },
+    [synth, clearWatchdog, stopServerAudio, fetchTtsChunk, playBlob, speakWithBrowser]
   );
 
   return { speak, stop, unlockAudio, isSpeaking, audioBlocked };
