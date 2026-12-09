@@ -11,6 +11,7 @@ import {
   BookOpen,
   ChevronDown,
   Sparkles,
+  Crosshair,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -25,6 +26,9 @@ const KRUMAM_AVATAR = '/assets/img-design-about/krumam.jpg';
 
 /** Same-origin game path — never the dead toeic.* subdomain. */
 const TOEIC_GAME_URL = resolveToeicGameUrl();
+
+/** Static vocab game served from public/word-bite/. */
+const WORD_BITE_URL = '/word-bite/index.html';
 
 type NavLink = {
   label: string;
@@ -181,6 +185,12 @@ const Navbar = () => {
                   {t.nav.runner[lang]}
                 </a>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href={WORD_BITE_URL} className="flex cursor-pointer items-center gap-2">
+                  <Crosshair size={16} />
+                  {t.nav.wordBite[lang]}
+                </a>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -276,6 +286,14 @@ const Navbar = () => {
                 >
                   <Gamepad2 size={16} className="shrink-0" />
                   {t.nav.runner[lang]}
+                </a>
+                <a
+                  href={WORD_BITE_URL}
+                  onClick={closeMobile}
+                  className={linkClass(WORD_BITE_URL, true)}
+                >
+                  <Crosshair size={16} className="shrink-0" />
+                  {t.nav.wordBite[lang]}
                 </a>
               </div>
             )}

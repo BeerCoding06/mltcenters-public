@@ -58,6 +58,7 @@ const FooterSection = () => {
 
         <div className="mt-8 pt-6 border-t border-border/50 text-center text-sm text-muted-foreground">
           {t.footer.rights[lang]}
+          <p className="mt-2 text-xs">{t.footer.trademark[lang]}</p>
         </div>
       </div>
     </footer>

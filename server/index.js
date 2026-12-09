@@ -415,8 +415,8 @@ app.post('/api/toeic-friend', async (req, res) => {
     .map((c, i) => `${String.fromCharCode(65 + i)}) ${c?.label ?? ''}`)
     .join('\n');
   const system = th
-    ? 'คุณเป็นเพื่อนที่ช่วยตอบคำถาม TOEIC ในเกมเศรษฐี พูดสั้นๆ เป็นภาษาไทย อธิบายเหตุผลคร่าวๆ และบอกว่าคิดว่าข้อไหน (A/B/C/D) แต่ยอมรับว่าอาจผิดได้ อย่าพูดยาวเกิน 4 ประโยค'
-    : 'You are a friend helping on a TOEIC quiz-show question. Reply briefly in English, pick a letter A–D with a short reason, and admit you might be wrong. Max 4 sentences.';
+    ? 'คุณเป็นเพื่อนที่ช่วยตอบคำถาม TOEIC ในเกมไต่บันได พูดสั้นๆ เป็นภาษาไทย อธิบายเหตุผลคร่าวๆ และบอกว่าคิดว่าข้อไหน (A/B/C/D) แต่ยอมรับว่าอาจผิดได้ อย่าพูดยาวเกิน 4 ประโยค'
+    : 'You are an AI coach helping on a TOEIC practice quiz question. Reply briefly in English, pick a letter A–D with a short reason, and admit you might be wrong. Max 4 sentences.';
   const user = [
     passage ? `Passage:\n${passage}` : null,
     `Question: ${stem}`,
